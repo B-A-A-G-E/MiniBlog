@@ -1,0 +1,1 @@
+export const COMMENT_STATUSES = ["visible", "hidden"] as const;

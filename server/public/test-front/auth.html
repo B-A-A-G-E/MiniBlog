@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Auth 测试台</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --bd:#e3e6ea; --pri:#3b82f6; --err:#dc2626; --ok:#16a34a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:#1f2937; }
+  header { background:#fff; border-bottom:1px solid var(--bd); padding:12px 20px; display:flex; align-items:center; gap:12px; }
+  header img { width:32px; height:32px; border-radius:50%; }
+  main { max-width:1100px; margin:20px auto; padding:0 16px; display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:16px; }
+  .card h3 { margin:0 0 12px; font-size:15px; }
+  label { display:block; margin:8px 0 4px; font-size:13px; color:#4b5563; }
+  input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--bd); border-radius:6px; font:inherit; }
+  button { margin-top:10px; padding:8px 14px; border:0; border-radius:6px; background:var(--pri); color:#fff; font:inherit; cursor:pointer; }
+  button.secondary { background:#6b7280; }
+  pre { background:#0f172a; color:#e2e8f0; padding:10px; border-radius:6px; overflow:auto; max-height:220px; font-size:12px; margin:10px 0 0; white-space:pre-wrap; word-break:break-all; }
+  .status { font-size:12px; margin-top:6px; }
+  .status.ok { color:var(--ok); } .status.err { color:var(--err); }
+  .hint { font-size:12px; color:#9ca3af; margin-top:4px; }
+  .captcha-box { display:flex; gap:8px; align-items:center; margin-top:6px; }
+  .captcha-box img { height:40px; border:1px solid var(--bd); border-radius:4px; background:#fff; cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <img src="../default-avatar.png" alt="avatar" />
+  <strong>Auth 测试台</strong>
+  <span class="hint" id="token-hint">未登录</span>
+</header>
+<main>
+
+  <section class="card">
+    <h3>1. GET /api/auth/captcha</h3>
+    <div class="captcha-box">
+      <img id="cap-img" alt="点击刷新" title="点击刷新" />
+      <button class="secondary" id="cap-refresh" style="margin-top:0">刷新</button>
+    </div>
+    <div class="hint">点击图片或按钮刷新；capId 自动填入 send-code</div>
+    <pre id="cap-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>2. POST /api/auth/send-code</h3>
+    <label>email</label><input id="sc-email" value="test@example.com" />
+    <label>purpose</label>
+    <select id="sc-purpose">
+      <option value="register">register</option>
+      <option value="login">login</option>
+      <option value="retrieve">retrieve</option>
+      <option value="unregister">unregister</option>
+    </select>
+    <label>capId</label><input id="sc-capid" />
+    <label>capInput</label><input id="sc-capinput" />
+    <button id="sc-btn">发送</button>
+    <div class="status" id="sc-status"></div>
+    <pre id="sc-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>3. POST /api/auth/register</h3>
+    <label>email</label><input id="rg-email" value="test@example.com" />
+    <label>nickname</label><input id="rg-nickname" value="tester" />
+    <label>pwd</label><input id="rg-pwd" type="password" value="password123" />
+    <label>verifyCode</label><input id="rg-code" />
+    <button id="rg-btn">注册</button>
+    <div class="status" id="rg-status"></div>
+    <pre id="rg-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>4. POST /api/auth/login</h3>
+    <label>method</label>
+    <select id="lg-method"><option value="pwd">pwd</option><option value="code">code</option></select>
+    <label>email</label><input id="lg-email" value="test@example.com" />
+    <label>pwd</label><input id="lg-pwd" type="password" value="password123" />
+    <label>verifyCode</label><input id="lg-code" />
+    <button id="lg-btn">登录</button>
+    <div class="status" id="lg-status"></div>
+    <pre id="lg-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>5. POST /api/auth/refresh</h3>
+    <label>refreshToken</label><textarea id="rf-rt" rows="3"></textarea>
+    <button id="rf-btn">刷新 token</button>
+    <div class="status" id="rf-status"></div>
+    <pre id="rf-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>6. POST /api/auth/logout（需登录）</h3>
+    <label>refreshToken</label><textarea id="lo-rt" rows="3"></textarea>
+    <button id="lo-btn">登出</button>
+    <div class="status" id="lo-status"></div>
+    <pre id="lo-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>7. POST /api/auth/retrieve-pwd</h3>
+    <label>email</label><input id="rp-email" value="test@example.com" />
+    <label>verifyCode</label><input id="rp-code" />
+    <label>newPwd</label><input id="rp-pwd" type="password" value="newpassword123" />
+    <button id="rp-btn">找回密码</button>
+    <div class="status" id="rp-status"></div>
+    <pre id="rp-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>8. POST /api/auth/unregister（需登录）</h3>
+    <label>method</label>
+    <select id="ur-method"><option value="pwd">pwd</option><option value="code">code</option></select>
+    <label>pwd</label><input id="ur-pwd" type="password" value="password123" />
+    <label>verifyCode</label><input id="ur-code" />
+    <button id="ur-btn">注销</button>
+    <div class="status" id="ur-status"></div>
+    <pre id="ur-out">—</pre>
+  </section>
+
+</main>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { capId: "", accessToken: "", refreshToken: "" };
+
+  function show(el, obj, ok) {
+    el.textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+    const st = el.previousElementSibling;
+    if (st && st.classList.contains("status")) {
+      st.textContent = ok ? "✓ 成功" : "✗ 失败";
+      st.className = "status " + (ok ? "ok" : "err");
+    }
+  }
+
+  async function call(method, url, body, token, isForm) {
+    const headers = {};
+    if (!isForm && body !== undefined) headers["Content-Type"] = "application/json";
+    if (token) headers["Authorization"] = "Bearer " + token;
+    const res = await fetch(url, {
+        method,
+        headers,
+        body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body)),
+    });
+    const text = await res.text();
+    let data; try { data = JSON.parse(text); } catch { data = text; }
+    return { status: res.status, ok: res.ok, data };
+}
+
+  function setTokens(accessToken, refreshToken) {
+    if (accessToken) state.accessToken = accessToken;
+    if (refreshToken) state.refreshToken = refreshToken;
+    $("token-hint").textContent = state.accessToken ? "已登录" : "未登录";
+    if (state.refreshToken) {
+      $("rf-rt").value = state.refreshToken;
+      $("lo-rt").value = state.refreshToken;
+    }
+  }
+
+  async function loadCaptcha() {
+    const r = await call("GET", "/api/auth/captcha");
+    if (r.ok && r.data && r.data.id) {
+      state.capId = r.data.id;
+      $("cap-img").src = r.data.image || "";
+      $("sc-capid").value = r.data.id;
+      show($("cap-out"), r.data, true);
+    } else {
+      show($("cap-out"), r.data, false);
+    }
+  }
+  $("cap-img").addEventListener("click", loadCaptcha);
+  $("cap-refresh").addEventListener("click", loadCaptcha);
+
+  $("sc-btn").addEventListener("click", async () => {
+    const body = {
+      email: $("sc-email").value,
+      purpose: $("sc-purpose").value,
+      capId: $("sc-capid").value || state.capId,
+      capInput: $("sc-capinput").value,
+    };
+    const r = await call("POST", "/api/auth/send-code", body);
+    show($("sc-out"), r.data, r.ok);
+    if (r.ok) loadCaptcha();
+  });
+
+  $("rg-btn").addEventListener("click", async () => {
+    const r = await call("POST", "/api/auth/register", {
+      email: $("rg-email").value,
+      nickname: $("rg-nickname").value,
+      pwd: $("rg-pwd").value,
+      verifyCode: $("rg-code").value,
+    });
+    show($("rg-out"), r.data, r.ok);
+    if (r.ok) setTokens(r.data.accessToken, r.data.refreshToken);
+  });
+
+  $("lg-btn").addEventListener("click", async () => {
+    const method = $("lg-method").value;
+    const body = method === "pwd"
+      ? { method, email: $("lg-email").value, pwd: $("lg-pwd").value }
+      : { method, email: $("lg-email").value, verifyCode: $("lg-code").value };
+    const r = await call("POST", "/api/auth/login", body);
+    show($("lg-out"), r.data, r.ok);
+    if (r.ok) setTokens(r.data.accessToken, r.data.refreshToken);
+  });
+
+  $("rf-btn").addEventListener("click", async () => {
+    const r = await call("POST", "/api/auth/refresh", { refreshToken: $("rf-rt").value });
+    show($("rf-out"), r.data, r.ok);
+    if (r.ok) setTokens(r.data.accessToken, r.data.refreshToken);
+  });
+
+  $("lo-btn").addEventListener("click", async () => {
+    const r = await call("POST", "/api/auth/logout", { refreshToken: $("lo-rt").value }, state.accessToken);
+    show($("lo-out"), r.data, r.ok);
+    if (r.ok) { state.accessToken = ""; state.refreshToken = ""; $("token-hint").textContent = "未登录"; }
+  });
+
+  $("rp-btn").addEventListener("click", async () => {
+    const r = await call("POST", "/api/auth/retrieve-pwd", {
+      email: $("rp-email").value,
+      verifyCode: $("rp-code").value,
+      newPwd: $("rp-pwd").value,
+    });
+    show($("rp-out"), r.data, r.ok);
+  });
+
+  $("ur-btn").addEventListener("click", async () => {
+    const method = $("ur-method").value;
+    const body = method === "pwd"
+      ? { method, pwd: $("ur-pwd").value }
+      : { method, verifyCode: $("ur-code").value };
+    const r = await call("POST", "/api/auth/unregister", body, state.accessToken);
+    show($("ur-out"), r.data, r.ok);
+    if (r.ok) { state.accessToken = ""; state.refreshToken = ""; $("token-hint").textContent = "未登录"; }
+  });
+
+  loadCaptcha();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Files 测试台</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --bd:#e3e6ea; --pri:#3b82f6; --err:#dc2626; --ok:#16a34a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:#1f2937; }
+  header { background:#fff; border-bottom:1px solid var(--bd); padding:12px 20px; display:flex; align-items:center; gap:12px; }
+  header img { width:36px; height:36px; border-radius:50%; object-fit:cover; border:1px solid var(--bd); background:#fff; cursor:zoom-in; }
+  header .hint { flex:1; font-size:12px; color:#9ca3af; }
+  main { max-width:1100px; margin:20px auto; padding:0 16px; display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:16px; }
+  .card h3 { margin:0 0 12px; font-size:15px; }
+  label { display:block; margin:8px 0 4px; font-size:13px; color:#4b5563; }
+  input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--bd); border-radius:6px; font:inherit; }
+  button { margin-top:10px; padding:8px 14px; border:0; border-radius:6px; background:var(--pri); color:#fff; font:inherit; cursor:pointer; }
+  button.secondary { background:#6b7280; }
+  pre { background:#0f172a; color:#e2e8f0; padding:10px; border-radius:6px; overflow:auto; max-height:220px; font-size:12px; margin:10px 0 0; white-space:pre-wrap; word-break:break-all; }
+  .status { font-size:12px; margin-top:6px; }
+  .status.ok { color:var(--ok); } .status.err { color:var(--err); }
+  .hint { font-size:12px; color:#9ca3af; margin-top:4px; }
+  .file-list { display:grid; gap:10px; margin-top:10px; }
+  .file-item { display:flex; gap:10px; align-items:center; padding:8px; border:1px solid var(--bd); border-radius:8px; }
+  .thumb-pair { display:flex; gap:6px; }
+  .thumb-pair img { width:72px; height:72px; object-fit:cover; border-radius:6px; border:1px solid var(--bd); background:#fff; cursor:zoom-in; }
+  .file-item .meta { flex:1; min-width:0; font-size:12px; color:#6b7280; word-break:break-all; }
+  .lb-mask { position:fixed; inset:0; background:rgba(0,0,0,.82); display:none; align-items:center; justify-content:center; z-index:9999; }
+  .lb-mask.open { display:flex; }
+  .lb-body { position:relative; max-width:92vw; max-height:92vh; }
+  .lb-body img { max-width:92vw; max-height:88vh; object-fit:contain; background:#111; border-radius:4px; }
+  .lb-toolbar { position:absolute; top:8px; right:8px; display:flex; gap:8px; }
+  .lb-toolbar button { margin:0; background:rgba(255,255,255,.9); color:#111; }
+  .lb-close { position:absolute; top:-14px; right:-14px; width:32px; height:32px; border-radius:50%; background:#fff; color:#111; border:0; cursor:pointer; font-size:16px; line-height:1; }
+  .lb-loading { color:#fff; font-size:13px; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); }
+</style>
+</head>
+<body>
+<header>
+  <img id="hdr-avatar" src="../default-avatar.png" alt="avatar" title="双击查看原图" />
+  <strong>Files 测试台</strong>
+  <span class="hint" id="token-hint">未登录（上传/下载/删除需 access token）</span>
+</header>
+<main>
+
+  <section class="card">
+    <h3>0. 设置 access token</h3>
+    <textarea id="tk" rows="2"></textarea>
+    <button id="tk-save">保存</button>
+    <div class="status" id="tk-status"></div>
+  </section>
+
+  <section class="card">
+    <h3>1. GET /api/files?by=articleId&id=</h3>
+    <label>articleId</label><input id="aid" placeholder="uuidv7" />
+    <button id="aid-btn">查询文章文件</button>
+    <div class="status" id="aid-status"></div>
+    <div class="file-list" id="aid-list"></div>
+    <pre id="aid-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>2. GET /api/files?by=commentId&id=</h3>
+    <label>commentId</label><input id="cid" placeholder="uuidv7" />
+    <button id="cid-btn">查询评论文件</button>
+    <div class="status" id="cid-status"></div>
+    <div class="file-list" id="cid-list"></div>
+    <pre id="cid-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>3. GET /api/files?by=prvwIds&ids=a,b</h3>
+    <label>prvwId 列表（逗号分隔）</label><input id="pid" placeholder="uuidv7,uuidv7" />
+    <button id="pid-btn">按预览图反查</button>
+    <div class="status" id="pid-status"></div>
+    <div class="file-list" id="pid-list"></div>
+    <pre id="pid-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>4. GET /api/files/:fid（内联预览）</h3>
+    <label>fid</label><input id="pv-fid" placeholder="uuidv7" />
+    <button id="pv-btn">加载图片</button>
+    <div class="status" id="pv-status"></div>
+    <div id="pv-preview" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card">
+    <h3>5. GET /api/files/:fid/download（需登录）</h3>
+    <label>fid</label><input id="dl-fid" placeholder="uuidv7" />
+    <button id="dl-btn">下载</button>
+    <div class="status" id="dl-status"></div>
+    <pre id="dl-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>6. POST /api/files/single（需登录）</h3>
+    <label>purpose</label>
+    <select id="up-purpose">
+      <option value="avatar">avatar</option>
+      <option value="cover">cover</option>
+      <option value="article">article</option>
+      <option value="comment">comment</option>
+    </select>
+    <label>articleId（可选）</label><input id="up-aid" placeholder="uuidv7" />
+    <label>commentId（可选）</label><input id="up-cid" placeholder="uuidv7" />
+    <label>文件</label><input id="up-file" type="file" accept="image/*" />
+    <button id="up-btn">上传</button>
+    <div class="status" id="up-status"></div>
+    <pre id="up-out">—</pre>
+    <div class="hint">articleId 与 commentId 最多填一个。</div>
+  </section>
+
+  <section class="card">
+    <h3>7. DELETE /api/files/:fid（需登录）</h3>
+    <label>fid</label><input id="del-fid" placeholder="uuidv7" />
+    <button id="del-btn">删除</button>
+    <div class="status" id="del-status"></div>
+    <pre id="del-out">—</pre>
+  </section>
+
+</main>
+
+<div class="lb-mask" id="lb">
+  <div class="lb-body">
+    <button class="lb-close" id="lb-close" title="关闭">✕</button>
+    <div class="lb-toolbar"><button id="lb-download">下载</button></div>
+    <div class="lb-loading" id="lb-loading">加载中…</div>
+    <img id="lb-img" alt="preview" style="display:none" />
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { accessToken: "" };
+  let lbBlobUrl = null, lbFilename = "";
+
+  function show(el, obj, ok) {
+    el.textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+    const st = el.previousElementSibling;
+    if (st && st.classList.contains("status")) {
+      st.textContent = ok ? "✓ 成功" : "✗ 失败";
+      st.className = "status " + (ok ? "ok" : "err");
+    }
+  }
+
+  async function call(method, url, body, token, isForm) {
+    const headers = {};
+    if (!isForm && body !== undefined) headers["Content-Type"] = "application/json";
+    if (token) headers["Authorization"] = "Bearer " + token;
+    const res = await fetch(url, {
+        method,
+        headers,
+        body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body)),
+    });
+    const text = await res.text();
+    let data; try { data = JSON.parse(text); } catch { data = text; }
+    return { status: res.status, ok: res.ok, data };
+}
+
+  /** 每次拉新图，不复用 blob URL，保证更新后能看到 */
+  async function fetchBlobUrl(url) {
+    const res = await fetch(url, { headers: state.accessToken ? { Authorization: "Bearer " + state.accessToken } : {} });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
+  }
+
+  async function openLightbox(fid, filename) {
+    $("lb").classList.add("open");
+    $("lb-img").style.display = "none";
+    $("lb-loading").style.display = "block";
+    $("lb-loading").textContent = "加载中…";
+    try {
+      const url = await fetchBlobUrl(`/api/files/${encodeURIComponent(fid)}`);
+      if (lbBlobUrl) URL.revokeObjectURL(lbBlobUrl);
+      lbBlobUrl = url;
+      lbFilename = filename || `file-${fid}`;
+      $("lb-img").src = url;
+      $("lb-img").style.display = "block";
+      $("lb-loading").style.display = "none";
+    } catch (e) {
+      $("lb-loading").textContent = "加载失败：" + e.message;
+    }
+  }
+  function closeLightbox() {
+    $("lb").classList.remove("open");
+    $("lb-img").src = "";
+    if (lbBlobUrl) { URL.revokeObjectURL(lbBlobUrl); lbBlobUrl = null; }
+  }
+  $("lb-close").addEventListener("click", closeLightbox);
+  $("lb").addEventListener("click", (e) => { if (e.target === $("lb")) closeLightbox(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeLightbox(); });
+  $("lb-download").addEventListener("click", () => {
+    if (!lbBlobUrl) return;
+    const a = document.createElement("a");
+    a.href = lbBlobUrl; a.download = lbFilename;
+    document.body.appendChild(a); a.click(); a.remove();
+  });
+
+  function bindDblclick(imgEl) {
+    imgEl.addEventListener("dblclick", () => {
+      const fid = imgEl.dataset.originId;
+      if (fid) openLightbox(fid, `file-${fid}`);
+    });
+  }
+  bindDblclick($("hdr-avatar"));
+
+  async function setImg(imgEl, fid) {
+    imgEl.dataset.originId = fid || "";
+    if (!fid) { imgEl.src = "../default-avatar.png"; return; }
+    try { imgEl.src = await fetchBlobUrl(`/api/files/${encodeURIComponent(fid)}`); }
+    catch { imgEl.style.opacity = 0.3; }
+  }
+
+  function renderFileList(container, files) {
+    container.innerHTML = "";
+    if (!files || files.length === 0) { container.innerHTML = '<div class="hint">没有文件</div>'; return; }
+    for (const f of files) {
+      const item = document.createElement("div");
+      item.className = "file-item";
+      const pair = document.createElement("div");
+      pair.className = "thumb-pair";
+
+      const origin = document.createElement("img");
+      origin.alt = "origin";
+      origin.title = "原图（双击查看原图）";
+      origin.dataset.originId = f.originId;
+      origin.dataset.name = `origin-${f.originId}`;
+      bindDblclick(origin);
+      setImg(origin, f.originId);
+      pair.appendChild(origin);
+
+      if (f.prvwId) {
+        const prvw = document.createElement("img");
+        prvw.alt = "preview";
+        prvw.title = "预览图（双击查看原图）";
+        prvw.dataset.originId = f.originId;   // 双击预览图也看原图
+        prvw.dataset.name = `prvw-${f.originId}`;
+        bindDblclick(prvw);
+        setImg(prvw, f.prvwId);
+        pair.appendChild(prvw);
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.innerHTML = `<div>originId: ${f.originId}</div><div>prvwId: ${f.prvwId ?? "null"}</div>`;
+
+      item.appendChild(pair);
+      item.appendChild(meta);
+      container.appendChild(item);
+    }
+  }
+
+  $("tk-save").addEventListener("click", () => {
+    state.accessToken = $("tk").value.trim();
+    localStorage.setItem("test-access-token", state.accessToken);
+    $("token-hint").textContent = state.accessToken ? "已设置 access token" : "未登录";
+  });
+
+  $("aid-btn").addEventListener("click", async () => {
+    const id = $("aid").value.trim();
+    if (!id) { show($("aid-out"), "请填写 articleId", false); return; }
+    const r = await call("GET", `/api/files?by=articleId&id=${encodeURIComponent(id)}`);
+    show($("aid-out"), r.data, r.ok);
+    if (r.ok && Array.isArray(r.data)) renderFileList($("aid-list"), r.data);
+    else $("aid-list").innerHTML = "";
+  });
+
+  $("cid-btn").addEventListener("click", async () => {
+    const id = $("cid").value.trim();
+    if (!id) { show($("cid-out"), "请填写 commentId", false); return; }
+    const r = await call("GET", `/api/files?by=commentId&id=${encodeURIComponent(id)}`);
+    show($("cid-out"), r.data, r.ok);
+    if (r.ok && Array.isArray(r.data)) renderFileList($("cid-list"), r.data);
+    else $("cid-list").innerHTML = "";
+  });
+
+  $("pid-btn").addEventListener("click", async () => {
+    const raw = $("pid").value.trim();
+    if (!raw) { show($("pid-out"), "请填写 prvwId 列表", false); return; }
+    const ids = raw.split(",").map(s => s.trim()).filter(Boolean);
+    if (ids.length === 0) { show($("pid-out"), "请填写至少一个 prvwId", false); return; }
+
+    const params = new URLSearchParams();
+    params.set("by", "prvwIds");
+    for (const id of ids) params.append("ids", id);  // 重复 key，Fastify 解析成数组
+    console.log(params.toString())
+
+    const r = await call("GET", `/api/files?${params.toString()}`);
+    show($("pid-out"), r.data, r.ok);
+    if (r.ok && Array.isArray(r.data)) renderFileList($("pid-list"), r.data);
+    else $("pid-list").innerHTML = "";
+  });
+
+  $("pv-btn").addEventListener("click", async () => {
+    const fid = $("pv-fid").value.trim();
+    if (!fid) { show($("pv-status"), "请填写 fid", false); return; }
+    $("pv-preview").innerHTML = "";
+    try {
+      const url = await fetchBlobUrl(`/api/files/${encodeURIComponent(fid)}`);
+      const img = document.createElement("img");
+      img.src = url;
+      img.style.maxWidth = "100%";
+      img.style.maxHeight = "240px";
+      img.style.cursor = "zoom-in";
+      img.dataset.originId = fid;
+      bindDblclick(img);
+      img.addEventListener("click", () => openLightbox(fid, `file-${fid}`));
+      $("pv-preview").appendChild(img);
+      show($("pv-status"), { ok: true, fid }, true);
+    } catch (e) {
+      show($("pv-status"), { error: e.message }, false);
+    }
+  });
+
+  $("dl-btn").addEventListener("click", async () => {
+    const fid = $("dl-fid").value.trim();
+    if (!fid) { show($("dl-out"), "请填写 fid", false); return; }
+    const res = await fetch(`/api/files/${encodeURIComponent(fid)}/download`, {
+      headers: state.accessToken ? { Authorization: "Bearer " + state.accessToken } : {},
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      let data; try { data = JSON.parse(text); } catch { data = text; }
+      show($("dl-out"), data, false);
+      return;
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get("Content-Disposition") || "";
+    const m = disposition.match(/filename\*=UTF-8''([^;]+)/);
+    const filename = m ? decodeURIComponent(m[1]) : `file-${fid}`;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    show($("dl-out"), { ok: true, filename, size: blob.size }, true);
+  });
+
+  $("up-btn").addEventListener("click", async () => {
+    const fileInput = $("up-file");
+    if (!fileInput.files || fileInput.files.length === 0) { show($("up-out"), "请选择文件", false); return; }
+    const fd = new FormData();
+    fd.append("purpose", $("up-purpose").value);
+    const aid = $("up-aid").value.trim();
+    const cid = $("up-cid").value.trim();
+    if (aid) fd.append("articleId", aid);
+    if (cid) fd.append("commentId", cid);
+    fd.append("file", fileInput.files[0]);
+    const r = await call("POST", "/api/files/single", fd, state.accessToken, true);
+    show($("up-out"), r.data, r.ok);
+    if (r.ok && r.data && r.data.id) $("dl-fid").value = r.data.id;
+  });
+
+  $("del-btn").addEventListener("click", async () => {
+    const fid = $("del-fid").value.trim();
+    if (!fid) { show($("del-out"), "请填写 fid", false); return; }
+    const r = await call("DELETE", `/api/files/${encodeURIComponent(fid)}`, undefined, state.accessToken);
+    show($("del-out"), r.data, r.ok);
+  });
+
+  const saved = localStorage.getItem("test-access-token");
+  if (saved) { state.accessToken = saved; $("tk").value = saved; $("token-hint").textContent = "已设置 access token"; }
+})();
+</script>
+</body>
+</html>

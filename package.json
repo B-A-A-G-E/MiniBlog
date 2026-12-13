@@ -1,0 +1,9 @@
+{
+	"name": "blog",
+	"private": true,
+	"workspaces": [
+		"packages/*",
+		"server",
+		"client"
+	]
+}

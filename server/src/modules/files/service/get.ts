@@ -1,0 +1,52 @@
+import { eq, gt, isNull, inArray, and, or } from "drizzle-orm";
+
+import type { FileId, FileResp } from "@blog/shared/files/schema.js";
+import type { ArticleId } from "@blog/shared/articles/schema.js";
+
+import type { Conn } from "@/db/index.js";
+import { files } from "@/db/schema.js";
+
+import type { CommentId } from "@blog/shared/comments/schema.js";
+
+import { FileNotExistsError } from "../error.js";
+
+export function getFileById(conn: Conn, id: FileId): typeof files.$inferSelect {
+    const file = conn.select().from(files).where(eq(files.id, id)).get();
+    if (!file) throw new FileNotExistsError();
+    return file;
+}
+
+export function getFilesByAid(conn: Conn, id: ArticleId): FileResp {
+    return conn
+        .select({ originId: files.id, prvwId: files.prvwId })
+        .from(files)
+        .where(and(
+            eq(files.articleId, id),
+            eq(files.isPrvw, false),
+            or(isNull(files.expiresAt), gt(files.expiresAt, Math.floor(new Date().getTime() / 1000)))
+        ))
+    .all();
+}
+
+export function getFilesByCid(conn: Conn, id: CommentId): FileResp {
+    return conn
+        .select({ originId: files.id, prvwId: files.prvwId })
+        .from(files)
+        .where(and(
+            eq(files.commentId, id),
+            eq(files.isPrvw, false),
+            or(isNull(files.expiresAt), gt(files.expiresAt, Math.floor(new Date().getTime() / 1000)))
+        ))
+    .all();
+}
+
+export function getFilesByPrvwIds(conn: Conn, ids: FileId[]): FileResp {
+    return (conn
+        .select({ originId: files.id, prvwId: files.prvwId })
+        .from(files)
+        .where(and(
+            inArray(files.prvwId, ids),
+            eq(files.isPrvw, false)
+        ))
+    .all());
+}

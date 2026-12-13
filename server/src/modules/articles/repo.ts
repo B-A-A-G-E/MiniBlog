@@ -1,0 +1,27 @@
+import { eq } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+
+import type {
+    ArticleId, ArticleSlug
+} from "@blog/shared/articles/schema.js";
+
+import type { Conn } from "@/db/index.js";
+import { articles, articleVers } from "@/db/schema.js";
+
+type ArticleData = typeof articles.$inferSelect;
+
+export function getArticleById(conn: Conn, id: ArticleId): ArticleData | null {
+    return conn.select().from(articles).where(eq(articles.id, id)).get() ?? null;
+}
+
+export function getArticleBySlug(conn: Conn, slug: ArticleSlug): ArticleData | null {
+    return conn.select().from(articles).where(eq(articles.slug, slug)).get() ?? null;
+}
+
+export function getArticleContentPath(conn: Conn, req: SQL): string | null {
+    return conn
+        .select({ filePath: articleVers.filePath })
+        .from(articleVers)
+        .where(req)
+    .get()?.filePath ?? null;
+}
