@@ -4,7 +4,7 @@ import { JWT_RT_EXP_SEC } from "@/common/constant.js";
 
 import { refreshTokens } from "@/db/schema.js";
 import type { Conn } from "@/db/index.js";
-import type { UserId } from "@blog/shared/users/schema.js";
+import type { UserId } from "@Blog/shared/users/schema.js";
 
 
 export function insertRefreshToken(conn: Conn, jti: string, uid: UserId) {

@@ -3,8 +3,8 @@ import fp from "fastify-plugin";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 
 import { verifyToken } from "@/common/utils/token.js";
-import { authCode } from "@blog/shared/errors/code.js";
-import { type UserId, userIdSchema, type UserRole, userRoleSchema } from "@blog/shared/users/schema.js";
+import { authCode } from "@Blog/shared/errors/code.js";
+import { type UserId, userIdSchema, type UserRole, userRoleSchema } from "@Blog/shared/users/schema.js";
 
 import { UnauthorizedError, ForbiddenError } from "@/common/error.js";
 

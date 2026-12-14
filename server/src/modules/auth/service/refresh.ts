@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { randomUUIDv7 } from "node:crypto";
 
-import { authCode } from "@blog/shared/errors/code.js";
-import type { RefreshBody, RefreshResp } from "@blog/shared/auth/schema.js";
+import { authCode } from "@Blog/shared/errors/code.js";
+import type { RefreshBody, RefreshResp } from "@Blog/shared/auth/schema.js";
 
 import { verifyToken, issueAccessToken, issueRefreshToken } from "@/common/utils/token.js";
 import { UnauthorizedError } from "@/common/error.js";

@@ -10,9 +10,9 @@ import type {
     ArticleManageQuery,
     ArticleResp, ArticleVersResp,
     ArticleLimitResp
-} from "@blog/shared/articles/schema.js";
-import type { OffsetQuery } from "@blog/shared/schema.js";
-import type { UserId } from "@blog/shared/users/schema.js";
+} from "@Blog/shared/articles/schema.js";
+import type { OffsetQuery } from "@Blog/shared/schema.js";
+import type { UserId } from "@Blog/shared/users/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { articles, articleVers } from "@/db/schema.js";

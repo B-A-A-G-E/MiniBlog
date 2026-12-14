@@ -1,5 +1,5 @@
 import { ConflictError } from "@/common/error.js";
-import { authCode } from "@blog/shared/errors/code.js";
+import { authCode } from "@Blog/shared/errors/code.js";
 
 export class EmailRegdError extends ConflictError {
     constructor(message = "邮箱已被注册") {

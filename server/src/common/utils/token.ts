@@ -2,7 +2,7 @@
 import { EncryptJWT, jwtDecrypt, type JWTPayload } from "jose";
 import crypto from "node:crypto";
 
-import type { UserId, UserRole } from "@blog/shared/users/schema.js";
+import type { UserId, UserRole } from "@Blog/shared/users/schema.js";
 
 import { JWT_SECRET, JWT_ISS, JWT_AUD, JWT_AT_EXP, JWT_RT_EXP } from "../constant.js";
 

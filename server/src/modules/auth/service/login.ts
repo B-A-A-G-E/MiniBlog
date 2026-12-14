@@ -1,8 +1,8 @@
 import { randomUUIDv7 } from "node:crypto";
 import { and, eq, isNull } from "drizzle-orm";
 
-import type { UserRole } from "@blog/shared/users/schema.js";
-import type { LoginBody, LoginResp } from "@blog/shared/auth/schema.js";
+import type { UserRole } from "@Blog/shared/users/schema.js";
+import type { LoginBody, LoginResp } from "@Blog/shared/auth/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { users } from "@/db/schema.js";

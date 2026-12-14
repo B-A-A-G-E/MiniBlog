@@ -9,7 +9,7 @@ import {
     logoutBodySchema,
     unregBodySchema,
     refreshBodySchema, refreshRespSchema
-} from "@blog/shared/auth/schema.js";
+} from "@Blog/shared/auth/schema.js";
 import {
     generateCaptcha,
     sendCode,

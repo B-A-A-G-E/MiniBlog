@@ -5,7 +5,7 @@ import type { Conn } from "@/db/index.js";
 import { users } from "@/db/schema.js";
 import { hashText } from "@/common/utils/crypto.js";
 
-import type { RetrievePwdBody } from "@blog/shared/auth/schema.js";
+import type { RetrievePwdBody } from "@Blog/shared/auth/schema.js";
 import { UserNotExistsError } from "#/users/error.js";
 import { deleteRTByUid } from "../repo.js";
 

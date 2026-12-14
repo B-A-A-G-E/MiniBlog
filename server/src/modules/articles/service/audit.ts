@@ -5,15 +5,15 @@ import { SqliteError } from "better-sqlite3";
 import type {
     ArticleEvent,
     ArticleId
-} from "@blog/shared/articles/schema.js";
-import type { UserId } from "@blog/shared/users/schema.js";
-import { fileIdSchema } from "@blog/shared/files/schema.js";
-import type { FileId } from "@blog/shared/files/schema.js";
+} from "@Blog/shared/articles/schema.js";
+import type { UserId } from "@Blog/shared/users/schema.js";
+import { fileIdSchema } from "@Blog/shared/files/schema.js";
+import type { FileId } from "@Blog/shared/files/schema.js";
 
 import { AppError } from "@/common/error.js";
 import { ArticleNotExistsError } from "../error.js";
 import { UserNotExistsError } from "#/users/error.js";
-import { articleCode } from "@blog/shared/errors/code.js";
+import { articleCode } from "@Blog/shared/errors/code.js";
 
 import { verifyFileUsable } from "#/files/service/verify.js";
 

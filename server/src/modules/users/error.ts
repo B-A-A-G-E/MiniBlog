@@ -1,4 +1,4 @@
-import { usersCode } from "@blog/shared/errors/code.js";
+import { usersCode } from "@Blog/shared/errors/code.js";
 
 import { NotFoundError } from "@/common/error.js";
 

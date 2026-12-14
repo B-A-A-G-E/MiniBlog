@@ -2,19 +2,19 @@ import { sql } from "drizzle-orm";
 import * as t from "drizzle-orm/sqlite-core";
 import { createSelectSchema, createInsertSchema, createUpdateSchema } from "drizzle-zod";
 
-import { SEND_CODE_PURPOSES } from "@blog/shared/auth/constant.js";
-import { MAX_NICKNAME_LEN, MAX_SIGNATURE_LEN, MIN_NICKNAME_LEN, USER_ROLES } from "@blog/shared/users/constant.js";
-import type { UserId, UserRole } from "@blog/shared/users/schema.js";
-import { FILE_PURPOSES } from "@blog/shared/files/constant.js";
-import type { FilePurpose, FileId, FileMime } from "@blog/shared/files/schema.js";
+import { SEND_CODE_PURPOSES } from "@Blog/shared/auth/constant.js";
+import { MAX_NICKNAME_LEN, MAX_SIGNATURE_LEN, MIN_NICKNAME_LEN, USER_ROLES } from "@Blog/shared/users/constant.js";
+import type { UserId, UserRole } from "@Blog/shared/users/schema.js";
+import { FILE_PURPOSES } from "@Blog/shared/files/constant.js";
+import type { FilePurpose, FileId, FileMime } from "@Blog/shared/files/schema.js";
 import {
     ARTICLE_EVENTS, ARTICLE_STATUSES, ARTICLE_VER_STATUSES,
     MAX_SLUG_LEN, MAX_SUMMARY_LEN, MAX_TAG_LEN, MAX_TITLE_LEN,
     MIN_SLUG_LEN, MIN_TAG_LEN, MIN_TITLE_LEN
-} from "@blog/shared/articles/constant.js";
-import type { ArticleStatus, ArticleId, ArticleEvent, ArticleVerStatus } from "@blog/shared/articles/schema.js";
-import { COMMENT_STATUSES } from "@blog/shared/comments/constant.js";
-import type { CommentId } from "@blog/shared/comments/schema.js";
+} from "@Blog/shared/articles/constant.js";
+import type { ArticleStatus, ArticleId, ArticleEvent, ArticleVerStatus } from "@Blog/shared/articles/schema.js";
+import { COMMENT_STATUSES } from "@Blog/shared/comments/constant.js";
+import type { CommentId } from "@Blog/shared/comments/schema.js";
 
 function createTableSchema(table: t.SQLiteTable) {
     return {

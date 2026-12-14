@@ -16,8 +16,8 @@ import type {
     CreateArticleBody,
     CreateDraftBody,
     UpdateArticleBody
-} from "@blog/shared/articles/schema.js";
-import type { UserId } from "@blog/shared/users/schema.js";
+} from "@Blog/shared/articles/schema.js";
+import type { UserId } from "@Blog/shared/users/schema.js";
 
 import { ArticleNotExistsError, ArticleSlugRegdError, ArticleVerNotExistsError } from "../error.js";
 import { FileNotExistsError } from "#/files/error.js";

@@ -1,10 +1,10 @@
 import { eq, and, isNull } from "drizzle-orm";
 
-import type { UserId } from "@blog/shared/users/schema.js";
+import type { UserId } from "@Blog/shared/users/schema.js";
 import type { Conn } from "@/db/index.js";
 import { users } from "@/db/schema.js";
 
-import type { UnregBody } from "@blog/shared/auth/schema.js";
+import type { UnregBody } from "@Blog/shared/auth/schema.js";
 import { deleteRTByUid } from "../repo.js";
 import { UserNotExistsError } from "#/users/error.js";
 

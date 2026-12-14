@@ -8,11 +8,11 @@ import sharp from "sharp";
 import type { Metadata } from "sharp";
 import type { MultipartFile } from "@fastify/multipart";
 
-import { filesCode, generalCode } from "@blog/shared/errors/code.js";
-import type { UserId } from "@blog/shared/users/schema.js";
-import { PRVW_PREFIX, FILE_LIMITS, PRVW_OPTS } from "@blog/shared/files/constant.js";
-import type { FileMime, FilePurpose, FileUploadFields, FileUploadResp } from "@blog/shared/files/schema.js";
-import { fileMimeSchema } from "@blog/shared/files/schema.js";
+import { filesCode, generalCode } from "@Blog/shared/errors/code.js";
+import type { UserId } from "@Blog/shared/users/schema.js";
+import { PRVW_PREFIX, FILE_LIMITS, PRVW_OPTS } from "@Blog/shared/files/constant.js";
+import type { FileMime, FilePurpose, FileUploadFields, FileUploadResp } from "@Blog/shared/files/schema.js";
+import { fileMimeSchema } from "@Blog/shared/files/schema.js";
 
 import { STORAGE_UPLOADS_DIR } from "@/common/constant.js";
 

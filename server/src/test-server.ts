@@ -3,7 +3,7 @@ import "dotenv/config";
 import { HOST, PORT } from "@/common/constant.js";
 
 import { buildApp } from "./app.js";
-import { createTestDb } from "./db/test-helpers.js";
+import { createTestDb } from "./db/test-helper.js";
 import { users } from "./db/schema.js";
 
 const ctx = createTestDb();

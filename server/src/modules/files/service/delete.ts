@@ -1,7 +1,7 @@
 import { eq, and } from "drizzle-orm";
 
-import type { UserId } from "@blog/shared/users/schema.js";
-import type { FileId } from "@blog/shared/files/schema.js";
+import type { UserId } from "@Blog/shared/users/schema.js";
+import type { FileId } from "@Blog/shared/files/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { files } from "@/db/schema.js";

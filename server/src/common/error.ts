@@ -1,4 +1,4 @@
-import { type ErrorCode, generalCode } from "@blog/shared/errors/code.js";
+import { type ErrorCode, generalCode } from "@Blog/shared/errors/code.js";
 
 export class AppError extends Error {
 	public readonly code: string;

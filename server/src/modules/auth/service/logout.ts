@@ -1,11 +1,11 @@
 import { eq } from "drizzle-orm";
 
-import type { UserId } from "@blog/shared/users/schema.js";
+import type { UserId } from "@Blog/shared/users/schema.js";
 import { verifyToken } from "@/common/utils/token.js";
 import type { Conn } from "@/db/index.js";
 import { refreshTokens } from "@/db/schema.js";
 
-import type { LogoutBody } from "@blog/shared/auth/schema.js";
+import type { LogoutBody } from "@Blog/shared/auth/schema.js";
 import { deleteRTByJti } from "../repo.js";
 
 export async function logout(conn: Conn, uid: UserId, body: LogoutBody) {

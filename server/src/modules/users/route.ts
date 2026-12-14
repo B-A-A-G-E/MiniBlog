@@ -6,7 +6,7 @@ import {
     userSearchQuerySchema, userLimitRespSchema,
     selfProfileRespSchema,
     profilePatchSchema
-} from "@blog/shared/users/schema.js";
+} from "@Blog/shared/users/schema.js";
 
 import {
     getPublicProfile,

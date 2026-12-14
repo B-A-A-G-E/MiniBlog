@@ -1,11 +1,11 @@
 import { createCaptcha, verifyCode } from "capcode";
 
-import { authCode } from "@blog/shared/errors/code.js";
+import { authCode } from "@Blog/shared/errors/code.js";
 
 import { CAPTCHA_SECRET } from "@/common/constant.js";
 import { AppError } from "@/common/error.js";
 
-import type { CaptchaResp } from "@blog/shared/auth/schema.js";
+import type { CaptchaResp } from "@Blog/shared/auth/schema.js";
 
 class CaptchaError extends AppError {
     constructor(message = "图形验证码错误") {

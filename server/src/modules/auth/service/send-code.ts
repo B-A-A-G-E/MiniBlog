@@ -2,10 +2,10 @@ import { randomInt } from "node:crypto";
 import { createTransport } from "nodemailer";
 import { isNull, eq, and } from "drizzle-orm";
 
-import { authCode } from "@blog/shared/errors/code.js";
+import { authCode } from "@Blog/shared/errors/code.js";
 import { SMTP_HOST, SMTP_USER, SMTP_LICENSE, VERIFY_CODE_EXP } from "@/common/constant.js";
-import type { SendCodeBody } from "@blog/shared/auth/schema.js";
-import { MAX_VERIFY_CODE_LEN } from "@blog/shared/auth/constant.js";
+import type { SendCodeBody } from "@Blog/shared/auth/schema.js";
+import { MAX_VERIFY_CODE_LEN } from "@Blog/shared/auth/constant.js";
 
 import { AppError } from "@/common/error.js";
 

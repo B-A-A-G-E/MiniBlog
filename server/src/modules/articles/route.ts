@@ -19,8 +19,8 @@ import {
     createArticleBodySchema,
     createDraftBodySchema,
     updateArticleBodySchema
-} from "@blog/shared/articles/schema.js";
-import { offsetQuerySchema } from "@blog/shared/schema.js";
+} from "@Blog/shared/articles/schema.js";
+import { offsetQuerySchema } from "@Blog/shared/schema.js";
 
 import {
     getPublicArticleMeta,

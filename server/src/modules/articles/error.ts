@@ -1,4 +1,4 @@
-import { articleCode } from "@blog/shared/errors/code.js";
+import { articleCode } from "@Blog/shared/errors/code.js";
 
 import { ConflictError, NotFoundError } from "@/common/error.js";
 

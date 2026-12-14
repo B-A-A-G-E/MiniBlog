@@ -1,12 +1,12 @@
 import { eq, gt, isNull, inArray, and, or } from "drizzle-orm";
 
-import type { FileId, FileResp } from "@blog/shared/files/schema.js";
-import type { ArticleId } from "@blog/shared/articles/schema.js";
+import type { FileId, FileResp } from "@Blog/shared/files/schema.js";
+import type { ArticleId } from "@Blog/shared/articles/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { files } from "@/db/schema.js";
 
-import type { CommentId } from "@blog/shared/comments/schema.js";
+import type { CommentId } from "@Blog/shared/comments/schema.js";
 
 import { FileNotExistsError } from "../error.js";
 

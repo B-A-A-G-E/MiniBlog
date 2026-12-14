@@ -12,7 +12,7 @@ import {
     fileQuerySchema, fileRespSchema,
     fileIdParamSchema,
     fileUploadFieldsSchema, fileUploadRespSchema
-} from "@blog/shared/files/schema.js"
+} from "@Blog/shared/files/schema.js"
 
 import {
     deleteFileById,
@@ -22,7 +22,7 @@ import {
 
 import { getArticleById } from "#/articles/repo.js";
 
-import { filesCode, generalCode } from "@blog/shared/errors/code.js";
+import { filesCode, generalCode } from "@Blog/shared/errors/code.js";
 
 // multipart 与 fastify-type-provider-zod 的类型增强不兼容，需自行声明
 

@@ -2,8 +2,8 @@ import path from "node:path";
 
 import { requireEnv, requireEnvInt } from "./utils/env.js";
 
-import { DEFAULT_MAX_FILE_SIZE } from "@blog/shared/files/constant.js";
-import type { FilePurpose } from "@blog/shared/files/constant.js";
+import { DEFAULT_MAX_FILE_SIZE } from "@Blog/shared/files/constant.js";
+import type { FilePurpose } from "@Blog/shared/files/constant.js";
 
 // ENV
 

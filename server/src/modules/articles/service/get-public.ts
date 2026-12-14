@@ -10,14 +10,14 @@ import type {
     ArticleQuery, ArticleSearchQuery,
     PublicArticleResp, PublicArticleVersResp,
     PublicArticleLimitResp
-} from "@blog/shared/articles/schema.js";
+} from "@Blog/shared/articles/schema.js";
 
 import { type Conn } from "@/db/index.js";
 import { articles, articleVers } from "@/db/schema.js";
 import { getArticleContentPath } from "../repo.js";
 
 import { ArticleNotExistsError, ArticleVerNotExistsError } from "../error.js";
-import type { OffsetQuery } from "@blog/shared/schema.js";
+import type { OffsetQuery } from "@Blog/shared/schema.js";
 
 const articleVisible = inArray(articles.status, ["normal", "archived"]);
 const verVisible = eq(articleVers.status, "published");

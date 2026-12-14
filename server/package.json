@@ -9,7 +9,7 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
-    "@blog/shared": "0.0.0",
+    "@Blog/shared": "0.0.0",
     "@fastify/autoload": "^6.5.1",
     "@fastify/multipart": "^10.1.8",
     "@fastify/rate-limit": "^11.2.1",

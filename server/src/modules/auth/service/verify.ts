@@ -1,7 +1,7 @@
 import { eq, and, isNull } from "drizzle-orm";
 
-import { authCode } from "@blog/shared/errors/code.js";
-import type { SendCodePurpose, VerifyByCodeBody, VerifyByPwdBody } from "@blog/shared/auth/schema.js";
+import { authCode } from "@Blog/shared/errors/code.js";
+import type { SendCodePurpose, VerifyByCodeBody, VerifyByPwdBody } from "@Blog/shared/auth/schema.js";
 import { VERIFY_CODE_ATTEMPTS } from "@/common/constant.js";
 
 import { AppError, NotFoundError, UnauthorizedError } from "@/common/error.js";

@@ -3,7 +3,7 @@ import fp from "fastify-plugin";
 import type { FastifyInstance, FastifyError, FastifyReply, FastifyRequest } from "fastify";
 import { hasZodFastifySchemaValidationErrors } from "fastify-type-provider-zod";
 
-import { generalCode } from "@blog/shared/errors/code.js";
+import { generalCode } from "@Blog/shared/errors/code.js";
 
 import { AppError } from "@/common/error.js";
 
