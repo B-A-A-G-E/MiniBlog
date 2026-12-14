@@ -62,7 +62,13 @@ export async function buildApp(database: DB = db) {
         dir: path.join(PROJ_ROOT, "./src/modules"),
         matchFilter: (p) => p.endsWith("route.ts"),
         options: { prefix: "/api" }
-  });
-  
+    });
+
+    if (NODE_ENV === "dev") {
+        app.get("/", async (req, reply) => {
+            reply.redirect("/test-front/dev/index.html");
+        });
+    }
+    
   return app;
 }

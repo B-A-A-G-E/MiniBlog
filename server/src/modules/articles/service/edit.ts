@@ -1,6 +1,6 @@
 import { randomUUIDv7 } from "node:crypto";
 
-import { readFile, unlink, writeFile, mkdir } from "node:fs/promises";
+import { readFile, unlink, writeFile, mkdir, access, constants } from "node:fs/promises";
 import path from "node:path";
 import { STORAGE_ARTICLES, ARTICLE_FILE_EXTENSION, TRASHED_ARTICLE_LIVING_TIME, DRAFT_LIVING_TIME } from "@/common/constant.js";
 
@@ -16,8 +16,8 @@ import type {
     CreateArticleBody,
     CreateDraftBody,
     UpdateArticleBody
-} from "@Blog/shared/articles/schema.js";
-import type { UserId } from "@Blog/shared/users/schema.js";
+} from "@blog/shared/articles/schema.js";
+import type { UserId } from "@blog/shared/users/schema.js";
 
 import { ArticleNotExistsError, ArticleSlugRegdError, ArticleVerNotExistsError } from "../error.js";
 import { FileNotExistsError } from "#/files/error.js";
@@ -139,8 +139,10 @@ export async function createDraft(conn: Conn, aid: ArticleId, body: CreateDraftB
             };
         });
         
-        absPath = path.join(STORAGE_ARTICLES, aid, basis.relPath);
-        await mkdir(path.join(STORAGE_ARTICLES, aid));
+        const dir = path.join(STORAGE_ARTICLES, aid);
+        absPath = path.join(dir, basis.relPath);
+        await access(dir, constants.F_OK | constants.W_OK)
+            .catch(() => mkdir(dir));
         await writeFile(absPath, body.content);
 
 

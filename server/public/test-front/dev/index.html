@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>MiniBlog · 博客</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="MiniBlog 首页">
+      <img id="brand-avatar" src="/default-avatar.png" alt="" class="brand-avatar">
+      <span>MiniBlog</span>
+    </a>
+    <div class="topbar-right">
+      <span id="session-label" class="muted">未登录</span>
+      <button class="button button-outline" data-page="account">账户</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar" aria-label="主导航">
+      <button class="nav-link active" data-page="discover">文章发现</button>
+      <button class="nav-link" data-page="manage">创作管理</button>
+      <button class="nav-link" data-page="users">用户</button>
+      <button class="nav-link" data-page="files">文件</button>
+      <button class="nav-link" data-page="account">账户</button>
+      <button class="nav-link" data-page="logs">请求日志 <span id="log-count" class="count">0</span></button>
+      <div class="sidebar-note">轻量博客前端<br>接口地址：<code>/api</code></div>
+    </aside>
+
+    <main>
+      <section id="page-discover" class="page active">
+        <div class="page-heading">
+          <div><p class="eyebrow">MINIBLOG</p><h1>发现文章</h1><p class="muted">搜索已发布文章，或按作者浏览。</p></div>
+        </div>
+        <div class="columns">
+          <section class="panel">
+            <h2>搜索文章</h2>
+            <div class="form-grid">
+              <label class="wide">关键词<input id="article-search-text" placeholder="输入标题、摘要或 slug"></label>
+              <label>匹配字段<select id="article-search-match"><option value="title">标题</option><option value="summary">摘要</option><option value="slug">Slug</option></select></label>
+              <label>每页数量<input id="article-search-limit" type="number" min="1" max="100" value="20"></label>
+            </div>
+            <div class="actions"><button class="button" data-action="article-search">搜索</button><button id="article-search-more" class="button button-outline" data-action="article-search-more" hidden>下一页</button></div>
+            <div id="article-search-results" class="result-list"></div>
+            <pre id="article-search-output" class="output">尚无请求</pre>
+          </section>
+          <section class="panel">
+            <h2>按作者查看</h2>
+            <label>作者用户 ID<input id="author-id" placeholder="UUIDv7"></label>
+            <label>游标（可选）<input id="author-cursor" placeholder="UUIDv7"></label>
+            <label>每页数量<input id="author-limit" type="number" min="1" max="100" value="20"></label>
+            <div class="actions"><button class="button" data-action="author-articles">查看文章</button></div>
+            <div id="author-results" class="result-list"></div>
+            <pre id="author-output" class="output">尚无请求</pre>
+          </section>
+        </div>
+        <section class="panel article-reader">
+          <div class="panel-heading"><h2>阅读文章</h2><span class="muted">通过 slug 查看文章正文</span></div>
+          <div class="inline-form"><label>文章 Slug<input id="read-slug" placeholder="文章 slug"></label><label>版本（可选）<input id="read-version" type="number" min="0" placeholder="最新版本"></label><div class="actions"><button class="button" data-action="read-article">打开</button><button class="button button-outline" data-action="read-versions">查看版本</button></div></div>
+          <div id="article-read-meta" class="article-meta"></div>
+          <article id="article-read-content" class="markdown-body">选择一篇文章开始阅读。</article>
+          <pre id="article-read-output" class="output">尚无请求</pre>
+        </section>
+      </section>
+
+      <section id="page-manage" class="page">
+        <div class="page-heading"><div><p class="eyebrow">AUTHOR STUDIO</p><h1>创作管理</h1><p class="muted">管理接口需要登录。文章 ID 为 UUIDv7。</p></div></div>
+        <section class="panel">
+          <h2>我的文章</h2>
+          <div class="form-grid">
+            <label>文章状态<select id="manage-estatus"><option value="">全部</option><option value="normal">正常</option><option value="trashed">回收站</option><option value="archived">归档</option><option value="hidden">隐藏</option></select></label>
+            <label>版本状态<select id="manage-vstatus"><option value="">全部</option><option value="draft">草稿</option><option value="submitted">待审核</option><option value="rejected">已拒绝</option><option value="published">已发布</option></select></label>
+            <label>游标（可选）<input id="manage-cursor" placeholder="UUIDv7"></label>
+            <label>每页数量<input id="manage-limit" type="number" min="1" max="100" value="20"></label>
+          </div>
+          <div class="actions"><button class="button" data-action="manage-list">加载文章</button></div>
+          <div id="manage-results" class="result-list"></div>
+          <pre id="manage-list-output" class="output">尚无请求</pre>
+        </section>
+        <div class="columns">
+          <section class="panel">
+            <h2>创建文章</h2>
+            <label>期望 Slug（可选）<input id="create-slug" maxlength="100"></label>
+            <div class="actions"><button class="button" data-action="create-article">创建文章</button></div>
+            <pre id="create-output" class="output">尚无请求</pre>
+          </section>
+          <section class="panel">
+            <h2>文章操作</h2>
+            <label>文章 ID<input id="edit-aid" placeholder="UUIDv7"></label>
+            <label>版本号（可选）<input id="edit-version" type="number" min="0"></label>
+            <div class="actions wrap">
+              <button class="button button-outline" data-action="manage-detail">读取详情</button>
+              <button class="button button-outline" data-action="manage-content">读取正文</button>
+              <button class="button button-outline" data-action="manage-versions">读取版本</button>
+              <button class="button button-outline" data-action="submit-article">提交发布</button>
+              <button class="button button-outline" data-action="toggle-visibility">切换可见性</button>
+              <button class="button button-danger" data-action="trash-article">移入回收站</button>
+              <button class="button button-outline" data-action="restore-article">恢复文章</button>
+            </div>
+            <pre id="manage-detail-output" class="output">选择一篇文章或输入 ID。</pre>
+          </section>
+        </div>
+        <section class="panel">
+          <h2>新建草稿 / 更新草稿</h2>
+          <p class="muted">新建草稿使用指定文章 ID；更新时只提交填写的字段。</p>
+          <div class="form-grid">
+            <label>标题<input id="draft-title" maxlength="200" value="无标题"></label>
+            <label>摘要<input id="draft-summary" maxlength="200"></label>
+            <label class="wide">正文（Markdown）<textarea id="draft-content" rows="8" placeholder="支持标题、列表、引用、代码块和图片等 Markdown"></textarea></label>
+            <div class="wide editor-upload">
+              <label for="body-image-file">正文图片</label>
+              <div class="upload-row"><input id="body-image-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="button button-outline" data-action="upload-body-image">上传正文图片</button></div>
+              <div id="body-image-previews" class="uploaded-images"></div>
+            </div>
+            <div class="wide markdown-preview-wrap"><strong>正文预览</strong><article id="draft-preview" class="markdown-body">Markdown 预览会显示在这里。</article></div>
+            <div class="cover-upload">
+              <label>封面文件 ID（更新用）<input id="draft-cover" placeholder="UUIDv7"></label>
+              <label for="cover-image-file">上传封面图片</label>
+              <div class="upload-row"><input id="cover-image-file" type="file" accept="image/jpeg,image/png,image/webp"><button class="button button-outline" data-action="upload-article-cover">上传并应用封面</button></div>
+              <div id="draft-cover-preview" class="cover-preview"></div>
+            </div>
+            <label>期望 Slug（更新用）<input id="draft-slug" maxlength="100"></label>
+          </div>
+          <div class="actions"><button class="button" data-action="create-draft">新建草稿</button><button class="button button-outline" data-action="update-draft">更新草稿</button></div>
+          <pre id="draft-output" class="output">尚无请求</pre>
+        </section>
+      </section>
+
+      <section id="page-users" class="page">
+        <div class="page-heading"><div><p class="eyebrow">COMMUNITY</p><h1>用户</h1><p class="muted">搜索用户、查看公开资料或更新自己的资料。</p></div></div>
+        <div class="columns">
+          <section class="panel">
+            <h2>搜索用户</h2>
+            <label>关键词<input id="user-search-text"></label>
+            <label>游标（可选）<input id="user-search-cursor" placeholder="UUIDv7"></label>
+            <label>每页数量<input id="user-search-limit" type="number" min="1" max="100" value="20"></label>
+            <div class="actions"><button class="button" data-action="user-search">搜索</button></div>
+            <div id="user-search-results" class="result-list"></div>
+            <pre id="user-search-output" class="output">尚无请求</pre>
+          </section>
+          <section class="panel">
+            <h2>公开资料</h2>
+            <label>用户 ID<input id="public-user-id" placeholder="UUIDv7"></label>
+            <div class="actions"><button class="button" data-action="public-user">查看资料</button></div>
+            <div id="public-profile"></div>
+            <pre id="public-user-output" class="output">尚无请求</pre>
+          </section>
+        </div>
+        <div class="columns">
+          <section class="panel">
+            <div class="panel-heading"><h2>我的资料</h2><button class="button button-outline" data-action="my-profile">刷新资料</button></div>
+            <div id="my-profile" class="profile-card"></div>
+            <pre id="my-profile-output" class="output">尚无请求</pre>
+          </section>
+          <section class="panel">
+            <h2>更新我的资料</h2>
+            <label>昵称<input id="profile-nickname" maxlength="20"></label>
+            <label>个性签名<input id="profile-signature" maxlength="100"></label>
+            <label>头像文件 ID<input id="profile-avatar-id" placeholder="留空表示不修改"></label>
+            <label for="profile-avatar-file">上传并更新头像</label>
+            <div class="upload-row"><input id="profile-avatar-file" type="file" accept="image/jpeg,image/png,image/webp"><button class="button button-outline" data-action="upload-profile-avatar">上传并应用头像</button></div>
+            <div id="profile-avatar-preview" class="avatar-upload-preview"><img src="/default-avatar.png" alt="头像预览"></div>
+            <div class="actions"><button class="button" data-action="update-profile">保存资料</button></div>
+            <pre id="profile-update-output" class="output">尚无请求</pre>
+          </section>
+        </div>
+      </section>
+
+      <section id="page-files" class="page">
+        <div class="page-heading"><div><p class="eyebrow">MEDIA</p><h1>文件</h1><p class="muted">查询、预览、上传、下载和删除图片文件。</p></div></div>
+        <div class="columns">
+          <section class="panel">
+            <h2>按资源查询</h2>
+            <label>关联类型<select id="file-query-by"><option value="articleId">文章</option><option value="commentId">评论</option><option value="prvwIds">预览图 ID</option></select></label>
+            <label>资源 ID / 预览图 ID（多个用逗号分隔）<input id="file-query-id" placeholder="UUIDv7"></label>
+            <div class="actions"><button class="button" data-action="query-files">查询</button></div>
+            <div id="file-query-results" class="result-list"></div>
+            <pre id="file-query-output" class="output">尚无请求</pre>
+          </section>
+          <section class="panel">
+            <h2>预览文件</h2>
+            <label>文件 ID<input id="preview-file-id" placeholder="UUIDv7"></label>
+            <div class="actions"><button class="button" data-action="preview-file">预览</button><button class="button button-outline" data-action="download-file">下载</button><button class="button button-danger" data-action="delete-file">删除</button></div>
+            <div id="file-preview" class="file-preview"><img src="/default-avatar.png" alt="默认头像"></div>
+            <pre id="file-action-output" class="output">尚无请求</pre>
+          </section>
+        </div>
+        <section class="panel">
+          <h2>上传图片</h2>
+          <div class="form-grid">
+            <label>用途<select id="upload-purpose"><option value="avatar">头像</option><option value="cover">封面</option><option value="article">文章</option><option value="comment">评论</option></select></label>
+            <label>文件<input id="upload-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+            <label>文章 ID（可选）<input id="upload-article-id"></label>
+            <label>评论 ID（可选）<input id="upload-comment-id"></label>
+          </div>
+          <p class="muted">头像最大 4 MB，封面最大 5 MB，文章和评论图片最大 10 MB；支持 JPG、PNG、WebP，文章/评论也支持 GIF。文章 ID 与评论 ID 不能同时填写。</p>
+          <div class="actions"><button class="button" data-action="upload-file">上传文件</button></div>
+          <pre id="upload-output" class="output">尚无请求</pre>
+        </section>
+      </section>
+
+      <section id="page-account" class="page">
+        <div class="page-heading"><div><p class="eyebrow">ACCOUNT</p><h1>账户</h1><p class="muted">验证码邮件由服务端发送。注册和登录成功后会自动保存令牌。</p></div></div>
+        <div class="columns">
+          <section class="panel">
+            <h2>验证码</h2>
+            <div class="captcha-row"><img id="captcha-image" alt="图形验证码"><button class="button button-outline" data-action="captcha">刷新验证码</button></div>
+            <label>验证码 ID<input id="captcha-id"></label>
+            <label>验证码内容<input id="captcha-input" autocomplete="off"></label>
+            <label>邮箱<input id="auth-email" type="email" autocomplete="email"></label>
+            <label>发送用途<select id="code-purpose"><option value="register">注册</option><option value="login">登录</option><option value="retrieve">找回密码</option><option value="unregister">注销</option></select></label>
+            <div class="actions"><button class="button" data-action="send-code">发送邮箱验证码</button></div>
+            <pre id="captcha-output" class="output">加载验证码中…</pre>
+          </section>
+          <section class="panel">
+            <h2>注册 / 登录</h2>
+            <div class="form-grid">
+              <label>邮箱<input id="register-email" type="email"></label>
+              <label>昵称<input id="register-nickname" maxlength="20"></label>
+              <label>密码（8–30 位）<input id="register-password" type="password" minlength="8" maxlength="30"></label>
+              <label>邮箱验证码（6 位）<input id="register-code" maxlength="6"></label>
+            </div>
+            <div class="actions"><button class="button" data-action="register">注册</button></div>
+            <hr>
+            <label>登录邮箱<input id="login-email" type="email"></label>
+            <label>验证方式<select id="login-method"><option value="pwd">密码</option><option value="code">邮箱验证码</option></select></label>
+            <label>密码<input id="login-password" type="password"></label>
+            <label>邮箱验证码（6 位）<input id="login-code" maxlength="6"></label>
+            <div class="actions"><button class="button" data-action="login">登录</button><button class="button button-outline" data-action="logout">退出登录</button></div>
+            <pre id="auth-output" class="output">尚无请求</pre>
+          </section>
+        </div>
+        <div class="columns">
+          <section class="panel">
+            <h2>令牌</h2>
+            <label>Access Token<input id="access-token" autocomplete="off"></label>
+            <label>Refresh Token<input id="refresh-token" autocomplete="off"></label>
+            <div class="actions"><button class="button button-outline" data-action="save-tokens">保存令牌</button><button class="button button-outline" data-action="refresh-token">刷新令牌</button></div>
+            <pre id="token-output" class="output">令牌保存在当前浏览器。</pre>
+          </section>
+          <section class="panel">
+            <h2>找回密码 / 注销账户</h2>
+            <label>找回邮箱<input id="retrieve-email" type="email"></label>
+            <label>邮箱验证码<input id="retrieve-code" maxlength="6"></label>
+            <label>新密码<input id="retrieve-password" type="password" minlength="8" maxlength="30"></label>
+            <div class="actions"><button class="button button-outline" data-action="retrieve-password">重设密码</button></div>
+            <hr>
+            <label>注销验证方式<select id="unregister-method"><option value="pwd">密码</option><option value="code">邮箱验证码</option></select></label>
+            <label>密码<input id="unregister-password" type="password"></label>
+            <label>邮箱验证码<input id="unregister-code" maxlength="6"></label>
+            <div class="actions"><button class="button button-danger" data-action="unregister">注销账户</button></div>
+            <pre id="account-action-output" class="output">尚无请求</pre>
+          </section>
+        </div>
+      </section>
+
+      <section id="page-logs" class="page">
+        <div class="page-heading"><div><p class="eyebrow">DEVELOPMENT</p><h1>请求日志</h1><p class="muted">记录请求时间、目的、请求内容和响应结果。密码、验证码及令牌值会脱敏。</p></div><div class="actions"><button class="button button-outline" data-action="export-logs">导出日志</button><button class="button button-danger" data-action="clear-logs">清空日志</button></div></div>
+        <div class="log-list" id="request-logs"></div>
+      </section>
+    </main>
+  </div>
+  <script src="app.js" defer></script>
+</body>
+</html>
