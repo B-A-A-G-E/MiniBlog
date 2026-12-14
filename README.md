@@ -20,7 +20,6 @@
 MiniBlog/
 ├── .gitattributes
 ├── .gitignore
-├── a.txt
 ├── client/
 │   ├── .gitignore
 │   ├── .vscode/
@@ -42,7 +41,6 @@ MiniBlog/
 │   └── vite.config.ts
 ├── deploy/
 │   ├── conf/
-│   │   ├── fastcgi.conf
 │   │   ├── fastcgi_params
 │   │   ├── koi-utf
 │   │   ├── koi-win
@@ -114,17 +112,12 @@ MiniBlog/
     ├── .vscode/
     │   └── settings.json
     ├── docs/
+    │   └── bug.md
+    │   └── note.md
     │   └── design/
     │       ├── api.md
-    │       ├── bug.md
-    │       ├── db_init.sql
-    │       └── skills.md
+    │       └── db_init.sql
     ├── drizzle.config.ts
-    ├── migrations/
-    │   ├── 0000_wooden_mesmero.sql
-    │   └── meta/
-    │       ├── _journal.json
-    │       └── 0000_snapshot.json
     ├── package.json
     ├── package-lock.json
     ├── public/
@@ -254,16 +247,16 @@ npm run dev
 
 后端启动后可直接访问测试页面：
 
-- `http://127.0.0.1:3000/test-front/auth.html`
-- `http://127.0.0.1:3000/test-front/users.html`
-- `http://127.0.0.1:3000/test-front/articles.html`
-- `http://127.0.0.1:3000/test-front/files.html`
+- `http://localhost:8080/test-front/auth.html`
+- `http://localhost:8080/test-front/users.html`
+- `http://localhost:8080/test-front/articles.html`
+- `http://localhost:8080/test-front/files.html`
 
 ### 运行测试
 
 ```bash
 cd server
-npm test
+npm run test
 ```
 
 测试使用内存 SQLite，自动应用迁移，无需手动初始化。
@@ -318,7 +311,7 @@ MIT
 ## 问题
 
 - 仅完成了后端及共享层 mvp 与部分扩展内容
-- 存在部分命名风格（如是否缩写）不一致
+- 迭代期间存在部分命名风格（如是否缩写）不一致
 - 健壮性有待提高
 - 未使用 fts5，搜索性能不高
 - 无缓存层，大量写入会降低性能

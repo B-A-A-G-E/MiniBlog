@@ -17,7 +17,7 @@ export const FILE_LIMITS: Record<FilePurpose, {
 }> = {
     avatar: {
         maxSize: 4 * 1024 * 1024,
-        allowedMimes: ["image/jpeg", "image/png", "image/webp", "image/gif"],
+        allowedMimes: ["image/jpeg", "image/png", "image/webp"],
         genPrvw: true,
     },
     cover: {

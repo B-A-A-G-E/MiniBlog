@@ -50,6 +50,9 @@ coverage/
 Thumbs.db
 desktop.ini
 
+# ========== 迁移数据 ==========
+server/migrations
+
 # ========== 服务端运行时数据 ==========
 # SQLite 数据库（含 WAL/SHM）
 server/data/
