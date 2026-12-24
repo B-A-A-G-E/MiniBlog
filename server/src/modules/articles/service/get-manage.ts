@@ -12,44 +12,61 @@ import type {
     ArticleResp, ArticleVersResp,
     ArticleLimitResp,
     ArticleEventsResp
-} from "@Blog/shared/articles/schema.js";
+} from "@Blog/shared/articles/schemas/index.js";
 import type { OffsetQuery } from "@Blog/shared/schema.js";
 import type { UserId } from "@Blog/shared/users/schema.js";
 
 import type { Conn } from "@/db/index.js";
-import { articleEvents, articles, articleVers } from "@/db/schema.js";
+import { articleEvents, articles, articleTags, articleVers } from "@/db/schema.js";
 import { getArticleContentPath } from "../repo.js";
 
 import { ArticleNotExistsError, ArticleVerNotExistsError } from "../error.js";
 
 function getMetaById(conn: Conn, id: ArticleId, uid: UserId): ArticleMeta | null {
-    return conn.select({
-        id: articles.id,
-        authorId: articles.authorId,
+    return conn.transaction(tx => {
+        const meta = conn
+            .select({
+                id: articles.id,
+                authorId: articles.authorId,
 
-        slug: articles.slug,
-        desiredSlug: articles.desiredSlug,
-        coverId: articles.coverId,
+                slug: articles.slug,
+                desiredSlug: articles.desiredSlug,
+                coverId: articles.coverId,
 
-        status: articles.status,
-        currentVer: articles.currentVer,
+                status: articles.status,
+                currentVer: articles.currentVer,
 
-        viewCount: articles.viewCount,
-        editCount: articles.editCount,
-        likeCount: articles.likeCount,
-        dislikeCount: articles.dislikeCount,
-        starCount: articles.starCount,
-        commentCount: articles.commentCount,
+                viewCount: articles.viewCount,
+                editCount: articles.editCount,
+                likeCount: articles.likeCount,
+                dislikeCount: articles.dislikeCount,
+                starCount: articles.starCount,
+                commentCount: articles.commentCount,
 
-        createdAt: articles.createdAt,
-        updatedAt: articles.updatedAt,
-        expiresAt: articles.expiresAt
-    }).from(articles)
-    .where(and(
-        eq(articles.authorId, uid),
-        eq(articles.id, id)
-    ))
-.get() ?? null;
+                createdAt: articles.createdAt,
+                updatedAt: articles.updatedAt,
+                expiresAt: articles.expiresAt
+            }).from(articles)
+            .where(and(
+                eq(articles.authorId, uid),
+                eq(articles.id, id)
+            ))
+        .get();
+
+        if (!meta) return null;
+
+        const tags = tx
+            .select({ tag: articleTags.tag })
+            .from(articleTags)
+            .where(eq(articleTags.articleId, meta.id))
+        .all()
+        .map(r => r.tag);
+
+        return {
+            ...meta,
+            tags
+        }
+    });
 }
 
 function getVerMeta(conn: Conn, aid: ArticleId, uid: UserId, ver?: ArticleVer): ArticleVerMeta | null {

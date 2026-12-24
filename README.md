@@ -1,8 +1,6 @@
-<!--ai generated-->
-<!--手写真不累吗-->
 # MiniBlog
 
-一个轻量级博客系统，采用 monorepo 结构：Vue 3 前端、Fastify 后端、SQLite 存储，共享 Zod schema 与类型。
+轻量级博客系统，采用 monorepo 结构：Vue 3 前端、Fastify 后端、SQLite 存储，共享 Zod schema 与类型。
 
 ## 技术栈
 
@@ -23,7 +21,6 @@ MiniBlog/
 ├── client/
 │   ├── .gitignore
 │   ├── .vscode/
-│   │   └── extensions.json
 │   ├── env.d.ts
 │   ├── index.html
 │   ├── package.json
@@ -41,45 +38,9 @@ MiniBlog/
 │   └── vite.config.ts
 ├── deploy/
 │   ├── conf/
-│   │   ├── fastcgi_params
-│   │   ├── koi-utf
-│   │   ├── koi-win
-│   │   ├── mime.types
-│   │   ├── nginx.conf
-│   │   ├── scgi_params
-│   │   ├── uwsgi_params
-│   │   └── win-utf
 │   ├── contrib/
-│   │   ├── geo2nginx.pl
-│   │   ├── README
-│   │   ├── unicode2nginx/
-│   │   │   ├── koi-utf
-│   │   │   ├── unicode-to-nginx.pl
-│   │   │   └── win-utf
-│   │   └── vim/
-│   │       ├── ftdetect/
-│   │       │   └── nginx.vim
-│   │       ├── ftplugin/
-│   │       │   └── nginx.vim
-│   │       ├── indent/
-│   │       │   └── nginx.vim
-│   │       └── syntax/
-│   │           └── nginx.vim
 │   ├── docs/
-│   │   ├── CHANGES
-│   │   ├── CHANGES.ru
-│   │   ├── CODE_OF_CONDUCT.md
-│   │   ├── CONTRIBUTING.md
-│   │   ├── LICENSE
-│   │   ├── OpenSSL.LICENSE
-│   │   ├── PCRE.LICENCE
-│   │   ├── README.md
-│   │   ├── SECURITY.md
-│   │   ├── SUPPORT.md
-│   │   └── zlib.LICENSE
 │   ├── html/
-│   │   ├── 50x.html
-│   │   └── index.html
 │   └── nginx.exe
 ├── package.json
 ├── package-lock.json
@@ -88,54 +49,27 @@ MiniBlog/
 │       ├── package.json
 │       └── src/
 │           ├── articles/
-│           │   ├── constant.ts
-│           │   └── schema.ts
 │           ├── auth/
-│           │   ├── constant.ts
-│           │   └── schema.ts
 │           ├── comments/
-│           │   ├── constant.ts
-│           │   └── schema.ts
 │           ├── constant.ts
 │           ├── errors/
-│           │   ├── code.ts
-│           │   └── schema.ts
 │           ├── files/
-│           │   ├── constant.ts
-│           │   └── schema.ts
 │           ├── schema.ts
 │           └── users/
-│               ├── constant.ts
-│               └── schema.ts
 └── server/
     ├── .env.example
     ├── .vscode/
-    │   └── settings.json
     ├── docs/
-    │   └── bug.md
-    │   └── note.md
-    │   └── design/
-    │       ├── api.md
-    │       └── db_init.sql
     ├── drizzle.config.ts
     ├── package.json
     ├── package-lock.json
     ├── public/
-    │   ├── default-avatar.png
-    │   └── test-front/
-    │       ├── articles.html
-    │       ├── auth.html
-    │       ├── files.html
-    │       └── users.html
     ├── src/
     │   ├── app.ts
     │   ├── common/
     │   │   ├── constant.ts
     │   │   ├── error.ts
     │   │   └── utils/
-    │   │       ├── crypto.ts
-    │   │       ├── env.ts
-    │   │       └── token.ts
     │   ├── db/
     │   │   ├── index.ts
     │   │   ├── schema.ts
@@ -143,49 +77,11 @@ MiniBlog/
     │   ├── index.ts
     │   ├── modules/
     │   │   ├── articles/
-    │   │   │   ├── error.ts
-    │   │   │   ├── repo.ts
-    │   │   │   ├── route.ts
-    │   │   │   └── service/
-    │   │   │       ├── audit.ts
-    │   │   │       ├── edit.ts
-    │   │   │       ├── get-manage.ts
-    │   │   │       ├── get-public.ts
-    │   │   │       └── index.ts
     │   │   ├── auth/
-    │   │   │   ├── error.ts
-    │   │   │   ├── repo.ts
-    │   │   │   ├── route.ts
-    │   │   │   └── service/
-    │   │   │       ├── captcha.ts
-    │   │   │       ├── index.ts
-    │   │   │       ├── login.ts
-    │   │   │       ├── logout.ts
-    │   │   │       ├── refresh.ts
-    │   │   │       ├── register.ts
-    │   │   │       ├── retrieve-pwd.ts
-    │   │   │       ├── send-code.ts
-    │   │   │       ├── unregister.ts
-    │   │   │       └── verify.ts
     │   │   ├── files/
-    │   │   │   ├── error.ts
-    │   │   │   ├── route.ts
-    │   │   │   └── service/
-    │   │   │       ├── delete.ts
-    │   │   │       ├── get.ts
-    │   │   │       ├── index.ts
-    │   │   │       ├── upload.ts
-    │   │   │       └── verify.ts
     │   │   └── users/
-    │   │       ├── error.ts
-    │   │       ├── route.ts
-    │   │       └── service.ts
     │   ├── plugins/
-    │   │   ├── auth.ts
-    │   │   ├── error-handler.ts
-    │   │   └── scheduler.ts
     │   ├── tasks/
-    │   │   └── cleanup.ts
     │   └── test-server.ts
     ├── tsconfig.json
     └── vitest.config.ts
@@ -310,8 +206,6 @@ MIT
 
 ## 问题
 
-- 仅完成了后端及共享层 mvp 与部分扩展内容
-- 迭代期间存在部分命名风格（如是否缩写）不一致
 - 健壮性有待提高
 - 未使用 fts5，搜索性能不高
 - 无缓存层，大量写入会降低性能

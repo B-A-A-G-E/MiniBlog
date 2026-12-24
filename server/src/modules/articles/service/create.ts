@@ -13,12 +13,13 @@ import type {
     ArticleId,
     CreateArticleBody,
     CreateDraftBody
-} from "@blog/shared/articles/schema.js";
+} from "@blog/shared/articles/schemas/index.js";
 import type { UserId } from "@blog/shared/users/schema.js";
 
 import { ArticleNotExistsError } from "../error.js";
 import { FileNotExistsError } from "#/files/error.js";
 
+import { addTags } from "./tag.js";
 import { recordArticleEvent } from "./audit.js";
 
 export function createArticle(conn: Conn, body: CreateArticleBody, uid: UserId): ArticleId {
@@ -32,6 +33,8 @@ export function createArticle(conn: Conn, body: CreateArticleBody, uid: UserId):
                 desiredSlug: body.desiredSlug
             })
         .run();
+        
+        if (body.tags) addTags(tx, id, body.tags);
 
         recordArticleEvent(tx, { aid: id, event: "created", uid });
         

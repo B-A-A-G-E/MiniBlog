@@ -1,7 +1,7 @@
 import { eq, gt, isNull, inArray, and, or } from "drizzle-orm";
 
 import type { FileId, FileResp } from "@Blog/shared/files/schema.js";
-import type { ArticleId } from "@Blog/shared/articles/schema.js";
+import type { ArticleId } from "@Blog/shared/articles/schemas/index.js";
 
 import type { Conn } from "@/db/index.js";
 import { files } from "@/db/schema.js";

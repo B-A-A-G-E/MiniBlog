@@ -1,4 +1,4 @@
-import { eq, gt, lte, like, and, inArray, isNotNull, max, desc } from "drizzle-orm";
+import { sql, eq, gt, lte, like, and, inArray, isNotNull, max, desc, count } from "drizzle-orm";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -10,10 +10,10 @@ import type {
     ArticleQuery, ArticleSearchQuery,
     PublicArticleResp, PublicArticleVersResp,
     PublicArticleLimitResp
-} from "@Blog/shared/articles/schema.js";
+} from "@Blog/shared/articles/schemas/index.js";
 
 import { type Conn } from "@/db/index.js";
-import { articles, articleVers } from "@/db/schema.js";
+import { articles, articleTags, articleVers } from "@/db/schema.js";
 import { getArticleContentPath } from "../repo.js";
 
 import { ArticleNotExistsError, ArticleVerNotExistsError } from "../error.js";
@@ -23,41 +23,55 @@ const articleVisible = inArray(articles.status, ["normal", "archived"]);
 const verVisible = eq(articleVers.status, "published");
 
 function getPublicMetaBySlug(conn: Conn, slug: ArticleSlug): PublicArticleMeta | null {
-    const meta = conn.select({
-        id: articles.id,
-        authorId: articles.authorId,
+    return conn.transaction(tx => {
+        const meta = tx
+            .select({
+                id: articles.id,
+                authorId: articles.authorId,
 
-        slug: articles.slug,
-        coverId: articles.coverId,
-        currentVer: articles.currentVer,
+                slug: articles.slug,
+                coverId: articles.coverId,
+                currentVer: articles.currentVer,
 
-        viewCount: articles.viewCount,
-        editCount: articles.editCount,
-        likeCount: articles.likeCount,
-        dislikeCount: articles.dislikeCount,
-        starCount: articles.starCount,
-        commentCount: articles.commentCount
-    }).from(articles)
-    .where(and(
-        articleVisible,
-        isNotNull(articles.slug),
-        eq(articles.slug, slug)))
-.get();
+                viewCount: articles.viewCount,
+                editCount: articles.editCount,
+                likeCount: articles.likeCount,
+                dislikeCount: articles.dislikeCount,
+                starCount: articles.starCount,
+                commentCount: articles.commentCount
+            }).from(articles)
+            .where(and(
+                articleVisible,
+                isNotNull(articles.slug),
+                eq(articles.slug, slug)))
+        .get();
 
-    if (!meta || !meta.slug) return null;
-    return {
-        id: meta.id,
-        authorId: meta.authorId,
-        slug: meta.slug,
-        coverId: meta.coverId,
-        currentVer: meta.currentVer,
-        viewCount: meta.viewCount,
-        editCount: meta.editCount,
-        likeCount: meta.likeCount,
-        dislikeCount: meta.dislikeCount,
-        starCount: meta.starCount,
-        commentCount: meta.commentCount,
-    };
+        if (!meta || !meta.slug) return null;
+
+        const tags = tx
+            .select({ tag: articleTags.tag })
+            .from(articleTags)
+            .where(eq(articleTags.articleId, meta.id))
+        .all()
+        .map(r => r.tag);
+
+
+        return {
+            id: meta.id,
+            authorId: meta.authorId,
+            slug: meta.slug,
+            coverId: meta.coverId,
+            tags,
+            currentVer: meta.currentVer,
+            viewCount: meta.viewCount,
+            editCount: meta.editCount,
+            likeCount: meta.likeCount,
+            dislikeCount: meta.dislikeCount,
+            starCount: meta.starCount,
+            commentCount: meta.commentCount,
+        };
+    });
+    
 }
 
 function getPublicVerMeta(conn: Conn, aid: ArticleId, ver: ArticleVer): PublicArticleVerMeta | null {
@@ -172,7 +186,7 @@ export function getPublicArticlesByAuthor(conn: Conn, query: ArticleQuery): Publ
 
         const results: PublicArticleResp[] = [];
 
-        for (let slug of slugs) {
+        for (const slug of slugs) {
             if (slug.slug) {
                 const rt = getPublicArticleMeta(tx, slug.slug);
                 if (rt) results.push(rt);
@@ -192,29 +206,40 @@ export function getPublicArticlesByAuthor(conn: Conn, query: ArticleQuery): Publ
 export function searchPublicArticles(conn: Conn, query: ArticleSearchQuery): PublicArticleLimitResp {
     return conn.transaction(tx => {
         const pattern = `%${query.text}%`;
-        const slugs = tx.select({ slug: articles.slug })
-        .from(articles)
-        .innerJoin(articleVers, and(
-            gt(articles.currentVer, 0),
-                eq(articles.id, articleVers.articleId),
-                eq(articles.currentVer, articleVers.ver),
-                query.cursor ? lte(articles.id, query.cursor) : undefined
-            )
-        ) // join 所有已发布文章及其当前版本
-        .where(and(
-            articleVisible,
-            query.match === "slug" ? like(articles.slug, pattern)
-            : query.match === "title" ? like(articleVers.title, pattern)
-            : query.match === "summary" ? like(articleVers.summary, pattern)
-            : undefined
-        ))
-        .orderBy(desc(articles.id))
-        .limit(query.limit + 1)
-    .all();
+
+        const cond = [articleVisible];
+        if (query.match === "slug") cond.push(like(articles.slug, pattern));
+        else if (query.match === "title") cond.push(like(articleVers.title, pattern));
+        else if (query.match === "summary") cond.push(like(articleVers.summary, pattern));
+        if (query.tags) {
+            cond.push(inArray(
+                articles.id,
+                tx.select({ articleId: articleTags.articleId })
+                .from(articleTags)
+                .where(inArray(articleTags.tag, query.tags)) // 文章包含指定 tag
+                .groupBy(articleTags.articleId)
+                .having(eq(count(sql`distinct ${articleTags.tag}`), query.tags.length)) // 获取包含所有指定 tag 的文章
+            ));
+        }
+
+        const slugs = tx
+            .select({ slug: articles.slug })
+            .from(articles)
+            .innerJoin(articleVers, and(
+                    gt(articles.currentVer, 0),
+                    eq(articles.id, articleVers.articleId),
+                    eq(articles.currentVer, articleVers.ver),
+                    query.cursor ? lte(articles.id, query.cursor) : undefined
+                )
+            ) // join 所有已发布文章及其当前版本
+            .where(and(...cond))
+            .orderBy(desc(articles.id))
+            .limit(query.limit + 1)
+        .all();
 
         const results: PublicArticleResp[] = [];
 
-        for (let slug of slugs) {
+        for (const slug of slugs) {
             if (slug.slug) {
                 const rt = getPublicArticleMeta(tx, slug.slug);
                 if (rt) results.push(rt);
@@ -227,6 +252,6 @@ export function searchPublicArticles(conn: Conn, query: ArticleSearchQuery): Pub
             ? results[results.length - 1]!.id
             : null;
         
-        return { results, nextCursor };
+        return { results: items, nextCursor };
     });
 }

@@ -9,7 +9,7 @@ import {
     createArticleBodySchema,
     createDraftBodySchema,
     updateArticleBodySchema
-} from "@Blog/shared/articles/schema.js";
+} from "@Blog/shared/articles/schemas/index.js";
 import { articleIdSchema } from "@Blog/shared/schema.js";
 
 import {

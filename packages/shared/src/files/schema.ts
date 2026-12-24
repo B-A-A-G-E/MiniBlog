@@ -3,6 +3,7 @@ import { z } from "zod";
 import { fileIdSchema, articleIdSchema } from "../schema.js";
 import { commentIdSchema } from "../comments/schema.js";
 import { FILE_PURPOSES, FILE_MIMES } from "./constant.js";
+import { MIN_ARRAY_LEN, MAX_ARRAY_LEN } from "../constant.js";
 
 export type { FileMime, FilePurpose } from "./constant.js";
 
@@ -23,7 +24,7 @@ export const fileQuerySchema = z.discriminatedUnion("by", [
     z.object({ by: z.literal("commentId"), id: commentIdSchema }),
     z.object({ by: z.literal("prvwIds"), ids: z.preprocess(
         input => Array.isArray(input) ? input : [input],
-        z.array(fileIdSchema).min(1).max(50))
+        z.array(fileIdSchema).min(MIN_ARRAY_LEN).max(MAX_ARRAY_LEN))
     }),
 ]);
 export type FileQuery = z.infer<typeof fileQuerySchema>;

@@ -6,7 +6,7 @@ import type { Conn } from "@/db/index.js";
 
 import type {
     ArticleId
-} from "@blog/shared/articles/schema.js";
+} from "@blog/shared/articles/schemas/index.js";
 import type { UserId } from "@blog/shared/users/schema.js";
 
 import { ArticleNotExistsError } from "../error.js";

@@ -3,7 +3,7 @@ import type { SQL } from "drizzle-orm";
 
 import type {
     ArticleId, ArticleSlug
-} from "@Blog/shared/articles/schema.js";
+} from "@Blog/shared/articles/schemas/index.js";
 
 import type { Conn } from "@/db/index.js";
 import { articles, articleVers } from "@/db/schema.js";

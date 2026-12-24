@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { STORAGE_ARTICLES } from "@/common/constant.js";
 
-import { eq, and, max } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import { articles, articleVers } from "@/db/schema.js";
 import type { Conn } from "@/db/index.js";
 import { SqliteError } from "better-sqlite3";
@@ -12,15 +12,16 @@ import { verifyFileUsable } from "#/files/service/index.js";
 import type {
     ArticleId,
     UpdateArticleBody
-} from "@blog/shared/articles/schema.js";
+} from "@blog/shared/articles/schemas/index.js";
 import type { UserId } from "@blog/shared/users/schema.js";
 
 import { ArticleNotExistsError, ArticleVerNotExistsError } from "../error.js";
 import { FileNotExistsError } from "#/files/error.js";
 
+import { addTags, deleteTags } from "./tag.js";
 import { recordArticleEvent } from "./audit.js";
 
-
+// ?!屎屎!?
 export async function updateArticle(conn: Conn, aid: ArticleId, body: UpdateArticleBody, uid: UserId) {
     let absPath: string | null = null;
     let oldContent: string | null = null;
@@ -76,6 +77,9 @@ export async function updateArticle(conn: Conn, aid: ArticleId, body: UpdateArti
                     .where(eq(articleVers.status, "draft"))
                 .run();
             } // 当只有 body.content !== undefined 时 UPDATE SET 仍全为空，故不使用 basis.ver 或 basis.filePath 判断
+
+            if (body.delTags) deleteTags(tx, aid, body.delTags);
+            if (body.newTags) addTags(tx, aid, body.newTags);
 
             if (body.desiredSlug !== undefined || body.coverId !== undefined)
                 recordArticleEvent(tx, { aid, event: "updated", uid });

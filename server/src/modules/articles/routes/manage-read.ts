@@ -13,7 +13,7 @@ import {
     articleEventQuerySchema,
     articleEventsRespSchema,
     articleLimitRespSchema
-} from "@Blog/shared/articles/schema.js";
+} from "@Blog/shared/articles/schemas/index.js";
 import { cursorQuerySchema } from "@Blog/shared/schema.js";
 
 import {
