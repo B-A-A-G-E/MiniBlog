@@ -89,7 +89,7 @@ CREATE TABLE article_events (
 
 CREATE INDEX idx_article_events_article ON article_events(article_id, id);
 
--- CREATE TABLE user_browser_histories
+-- CREATE TABLE user_browser_histories -- record articles that have been read
 
 CREATE TABLE user_article_assmts (
     user_id TEXT NOT NULL,
@@ -149,7 +149,7 @@ CREATE TABLE comments (
     content TEXT NOT NULL,
     likes INTEGER NOT NULL DEFAULT 0,
     dislikes INTEGER NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'visible' CHECK (status IN ('visible', 'hidden')),
+    status TEXT NOT NULL DEFAULT 'normal' CHECK (status IN ('normal', 'hidden')),
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     
     FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,

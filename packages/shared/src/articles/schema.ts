@@ -6,7 +6,8 @@ import {
     MAX_SUMMARY_LEN,
     MAX_CONTENT_LEN,
     ARTICLE_VER_STATUSES,
-    ARTICLE_SEARCH_MATCHES
+    ARTICLE_SEARCH_MATCHES,
+    MIN_TAG_LEN, MAX_TAG_LEN
 } from "./constant.js";
 import {
     articleIdSchema, userIdSchema, fileIdSchema,
@@ -33,8 +34,12 @@ export type ArticleEvent = z.infer<typeof articleEventSchema>;
 export const articleContentSchema = z.string().max(MAX_CONTENT_LEN);
 export type ArticleContent = z.infer<typeof articleContentSchema>;
 
+export const articleTagSchema = z.string().min(MIN_TAG_LEN).max(MAX_TAG_LEN);
+export type ArticleTag = z.infer<typeof articleTagSchema>;
+
 const titleSchema = z.string().min(MIN_TITLE_LEN).max(MAX_TITLE_LEN);
 const summarySchema = z.string().min(0).max(MAX_SUMMARY_LEN);
+const verQuerySchema = z.coerce.number().int().min(0);
 
 // 获取文章
 
@@ -47,10 +52,10 @@ export const articleIdParamSchema = z.object({
 });
 
 export const articleVerQuerySchema = z.object({
-    ver: z.coerce.number().int().min(0)
+    ver: verQuerySchema
 });
 export const optionalArticleVerQuerySchema = z.object({
-    ver: z.coerce.number().int().min(0).optional()
+    ver: verQuerySchema.optional()
 });
 
 export const articleQuerySchema = z.object({
@@ -72,6 +77,22 @@ export const articleManageQuerySchema = z.object({
     ...cursorQuerySchema.shape
 });
 export type ArticleManageQuery = z.infer<typeof articleManageQuerySchema>;
+
+export const articleEventQuerySchema = z.object({
+    scope: z.enum(["all", "entity", "vers"]).optional(),
+    ver: verQuerySchema.optional(),
+    type: z.enum([ ...ARTICLE_EVENTS, "all" ]).default("all"),
+    ...cursorQuerySchema.shape
+}).check(ctx => {
+    if (ctx.value.scope != null && ctx.value.ver != null) {
+        ctx.issues.push({
+            code: "custom",
+            message: "不可同时指定范围和版本",
+            input: ctx.value
+        });
+    }
+});
+export type ArticleEventQuery = z.infer<typeof articleEventQuerySchema>;
 
 // 元数据
 
@@ -194,6 +215,17 @@ export const articleLimitRespSchema = z.object({
     nextCursor: articleIdSchema.nullable()
 });
 export type ArticleLimitResp = z.infer<typeof articleLimitRespSchema>;
+
+export const articleEventsRespSchema = z.object({
+    events: z.array(z.object({
+        ver: articleVerSchema.nullable(),
+        operatorId: userIdSchema, // 单作者似乎不需要
+        event: articleEventSchema,
+        happenedAt: timestampSchema
+    })),
+    nextCursor: timestampSchema.nullable()
+});
+export type ArticleEventsResp = z.infer<typeof articleEventsRespSchema>;
 
 //  编辑文章
 

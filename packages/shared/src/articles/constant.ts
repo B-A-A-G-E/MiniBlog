@@ -9,7 +9,7 @@ export const MAX_SLUG_LEN = 100;
 export const MIN_TAG_LEN = 1;
 export const MAX_TAG_LEN = 30;
 
-export const MAX_CONTENT_LEN = 1e6;
+export const MAX_CONTENT_LEN = 1e5;
 
 export const ARTICLE_STATUSES = ["normal", "trashed", "archived", "hidden"] as const;
 export const ARTICLE_VER_STATUSES = ["draft", "submitted", "rejected", "published"] as const;

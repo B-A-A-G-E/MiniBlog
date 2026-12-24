@@ -40,13 +40,14 @@ export const fileUploadFieldsSchema = z.object({
     purpose: filePurposeSchema,
     articleId: articleIdSchema.nullable(),
     commentId: commentIdSchema.nullable()
-}).check((ctx) => {
-    if (ctx.value.articleId != null && ctx.value.commentId != null)
+}).check(ctx => {
+    if (ctx.value.articleId != null && ctx.value.commentId != null) {
         ctx.issues.push({
             code: "custom",
             message: "文件最多属于文章和评论的其中一项",
             input: ctx.value
         });
+    }
 });
 export type FileUploadFields = z.infer<typeof fileUploadFieldsSchema>;
 

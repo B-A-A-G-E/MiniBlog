@@ -12,7 +12,7 @@ import type {
 import type { Conn } from "@/db/index.js";
 import { files, users } from "@/db/schema.js";
 
-import { verifyFileUsable } from "#/files/service/verify.js";
+import { verifyFileUsable } from "#/files/service/index.js";
 
 import { NicknameRegdError } from "#/auth/error.js";
 import { UserNotExistsError } from "./error.js";

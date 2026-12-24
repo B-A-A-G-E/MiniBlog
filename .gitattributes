@@ -51,3 +51,5 @@ packages/shared/dist/** linguist-generated
 # ========== 语言统计 ==========
 *.ts    linguist-language=TypeScript
 *.vue   linguist-language=Vue
+*.vim
+*.md

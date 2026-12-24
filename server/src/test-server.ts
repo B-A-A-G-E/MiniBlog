@@ -12,21 +12,21 @@ const ctx = createTestDb();
 
 ctx.db.insert(users).values({
     id: "0190f3c2-0000-7000-8000-000000000001",
-    email: "seed1@example.com",
+    email: "a@a.com",
     nickname: "seed-user1",
     pwdHash: "$2b$10$SnTmh8fxivuKBCexK8DxbOdMhcRy2bBuou6uMhacGUoYAOoRSK4Ke",
 }).run();
 
 ctx.db.insert(users).values({
     id: "0190f3c2-0000-7000-8000-000000000002",
-    email: "seed2@example.com",
+    email: "a@b.com",
     nickname: "seed-user2",
     pwdHash: "$2b$10$wHZYSKQ4bJyYpCFmn4rG1uaT8cuaMEPWaNb1ctelgWmEFbu13H2Di",
 }).run();
 
 ctx.db.insert(users).values({
     id: "0190f3c2-0000-7000-8000-000000000003",
-    email: "seed3@example.com",
+    email: "a@c.com",
     nickname: "seed-user3",
     pwdHash: "$2b$10$AFJrGwAkVEPsVTo4sjyUmOqSHuIb05wX..194VsqvW4PYH6/FZ4yK",
 }).run();

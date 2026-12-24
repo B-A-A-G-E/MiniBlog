@@ -18,6 +18,7 @@ import {
 const usersRoutes: FastifyPluginAsyncZod = async (app) => {
     app.get("/me", {
         preHandler: app.authenticate,
+        config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
         schema: {
             response: {
                 200: selfProfileRespSchema
@@ -28,6 +29,7 @@ const usersRoutes: FastifyPluginAsyncZod = async (app) => {
     });
 
     app.get("/:uid", {
+        config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
         schema: {
             params: z.object({ uid: userIdSchema }),
             response: {
@@ -39,6 +41,7 @@ const usersRoutes: FastifyPluginAsyncZod = async (app) => {
     });
 
     app.get("/search", {
+        config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
         schema: {
             querystring: userSearchQuerySchema,
             response: {
@@ -51,6 +54,7 @@ const usersRoutes: FastifyPluginAsyncZod = async (app) => {
 
     app.patch("/me", {
         preHandler: app.authenticate,
+        config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
         schema: {
             body: profilePatchSchema
         }

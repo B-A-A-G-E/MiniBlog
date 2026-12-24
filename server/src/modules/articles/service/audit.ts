@@ -15,7 +15,7 @@ import { ArticleNotExistsError } from "../error.js";
 import { UserNotExistsError } from "#/users/error.js";
 import { articleCode } from "@Blog/shared/errors/code.js";
 
-import { verifyFileUsable } from "#/files/service/verify.js";
+import { verifyFileUsable } from "#/files/service/index.js";
 
 const FILE_URL_RE = /\/api\/files\/([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/gi;
 

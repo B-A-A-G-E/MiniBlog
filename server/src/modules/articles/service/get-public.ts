@@ -158,7 +158,7 @@ export async function getPublicArticleContent(conn: Conn, slug: ArticleSlug, ver
     return await readFile(path.join(STORAGE_ARTICLES, basis.aid, basis.filePath), { encoding: "utf-8" });
 }
 
-export function selectPublicArticlesByAuthor(conn: Conn, query: ArticleQuery): PublicArticleLimitResp {
+export function getPublicArticlesByAuthor(conn: Conn, query: ArticleQuery): PublicArticleLimitResp {
     return conn.transaction(tx => {
         const slugs = tx.select({ slug: articles.slug })
         .from(articles)
