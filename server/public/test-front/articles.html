@@ -9,6 +9,7 @@
   body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:#1f2937; }
   header { background:#fff; border-bottom:1px solid var(--bd); padding:12px 20px; display:flex; align-items:center; gap:12px; }
   header img { width:32px; height:32px; border-radius:50%; }
+  header .hint { flex:1; font-size:12px; color:#9ca3af; }
   main { max-width:1200px; margin:20px auto; padding:0 16px; display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); }
   .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:16px; }
   .card h3 { margin:0 0 12px; font-size:15px; }
@@ -21,6 +22,8 @@
   .status { font-size:12px; margin-top:6px; }
   .status.ok { color:var(--ok); } .status.err { color:var(--err); }
   .hint { font-size:12px; color:#9ca3af; margin-top:4px; }
+  .row { display:flex; gap:8px; }
+  .row > * { flex:1; }
 </style>
 </head>
 <body>
@@ -50,7 +53,7 @@
   <section class="card">
     <h3>2. GET /api/articles/:slug/versions</h3>
     <label>slug</label><input id="vers-slug" />
-    <label>offset（可选）</label><input id="vers-offset" type="number" min="0" />
+    <label>cursor（可选）</label><input id="vers-cursor" type="number" />
     <label>limit</label><input id="vers-limit" type="number" value="10" min="1" max="100" />
     <button id="vers-btn">获取版本列表</button>
     <div class="status" id="vers-status"></div>
@@ -81,6 +84,9 @@
     <label>text</label><input id="srch-text" value="test" />
     <label>match</label>
     <select id="srch-match"><option value="slug">slug</option><option value="title">title</option><option value="summary">summary</option></select>
+    <label>tags（可重复添加，全部匹配）</label>
+    <div id="srch-tags"></div>
+    <button class="secondary" id="srch-tag-add" style="margin-top:6px">添加 tag</button>
     <label>cursor（可选）</label><input id="srch-cursor" />
     <label>limit</label><input id="srch-limit" type="number" value="20" min="1" max="100" />
     <button id="srch-btn">搜索</button>
@@ -89,7 +95,17 @@
   </section>
 
   <section class="card">
-    <h3>6. GET /api/articles/manage/:aid（需登录）</h3>
+    <h3>6. GET /api/articles/assmts?uid=&cursor=&limit=</h3>
+    <label>uid</label><input id="ua-uid" />
+    <label>cursor（可选）</label><input id="ua-cursor" type="number" />
+    <label>limit</label><input id="ua-limit" type="number" value="20" min="1" max="100" />
+    <button id="ua-btn">获取用户文章评价</button>
+    <div class="status" id="ua-status"></div>
+    <pre id="ua-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>7. GET /api/articles/manage/:aid（需登录）</h3>
     <label>aid</label><input id="man-aid" />
     <label>ver（可选）</label><input id="man-ver" type="number" min="0" />
     <button id="man-btn">获取元数据</button>
@@ -98,9 +114,9 @@
   </section>
 
   <section class="card">
-    <h3>7. GET /api/articles/manage/:aid/versions（需登录）</h3>
+    <h3>8. GET /api/articles/manage/:aid/versions（需登录）</h3>
     <label>aid</label><input id="manv-aid" />
-    <label>offset（可选）</label><input id="manv-offset" type="number" min="0" />
+    <label>cursor（可选）</label><input id="manv-cursor" type="number" />
     <label>limit</label><input id="manv-limit" type="number" value="10" min="1" max="100" />
     <button id="manv-btn">获取版本列表</button>
     <div class="status" id="manv-status"></div>
@@ -108,7 +124,7 @@
   </section>
 
   <section class="card">
-    <h3>8. GET /api/articles/manage/:aid/content?ver=（需登录）</h3>
+    <h3>9. GET /api/articles/manage/:aid/content?ver=（需登录）</h3>
     <label>aid</label><input id="manc-aid" />
     <label>ver（必填）</label><input id="manc-ver" type="number" min="0" />
     <button id="manc-btn">获取正文</button>
@@ -117,7 +133,7 @@
   </section>
 
   <section class="card">
-    <h3>9. GET /api/articles/manage?estatus=&vstatus=&cursor=&limit=（需登录）</h3>
+    <h3>10. GET /api/articles/manage?estatus=&vstatus=&cursor=&limit=（需登录）</h3>
     <label>estatus（可选）</label>
     <select id="manl-estatus">
       <option value="">（空）</option>
@@ -142,16 +158,60 @@
   </section>
 
   <section class="card">
-    <h3>10. POST /api/articles/manage（需登录）</h3>
+    <h3>11. GET /api/articles/manage/:aid/events（需登录）</h3>
+    <label>aid</label><input id="ev-aid" />
+    <label>scope（与 ver 互斥）</label>
+    <select id="ev-scope">
+      <option value="">（空）</option>
+      <option value="all">all</option>
+      <option value="entity">entity</option>
+      <option value="vers">vers</option>
+    </select>
+    <label>ver（与 scope 互斥）</label><input id="ev-ver" type="number" min="0" />
+    <label>type</label>
+    <select id="ev-type">
+      <option value="all">all</option>
+      <option value="created">created</option>
+      <option value="updated">updated</option>
+      <option value="submitted">submitted</option>
+      <option value="rejected">rejected</option>
+      <option value="published">published</option>
+      <option value="trashed">trashed</option>
+      <option value="restored">restored</option>
+      <option value="archived">archived</option>
+      <option value="hidden">hidden</option>
+      <option value="shown">shown</option>
+    </select>
+    <label>cursor（可选）</label><input id="ev-cursor" type="number" />
+    <label>limit</label><input id="ev-limit" type="number" value="20" min="1" max="100" />
+    <button id="ev-btn">获取事件</button>
+    <div class="status" id="ev-status"></div>
+    <pre id="ev-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>12. GET /api/articles/manage/:aid/assmts（需登录）</h3>
+    <label>aid</label><input id="maa-aid" />
+    <label>cursor（可选）</label><input id="maa-cursor" type="number" />
+    <label>limit</label><input id="maa-limit" type="number" value="20" min="1" max="100" />
+    <button id="maa-btn">获取文章评价</button>
+    <div class="status" id="maa-status"></div>
+    <pre id="maa-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>13. POST /api/articles/manage（需登录）</h3>
     <label>desiredSlug（可选）</label><input id="create-slug" />
-    <label>coverId（可选）</label><input id="create-cover" />
+    <label>tags（可重复添加）</label>
+    <div id="create-tags"></div>
+    <button class="secondary" id="create-tag-add" style="margin-top:6px">添加 tag</button>
     <button id="create-btn">创建文章实体</button>
     <div class="status" id="create-status"></div>
     <pre id="create-out">—</pre>
   </section>
 
   <section class="card">
-    <h3>11. POST /api/articles/manage/:aid/draft（需登录）</h3>
+    <h3>14. POST /api/articles/manage/:aid/draft（需登录）</h3>
     <label>aid</label><input id="draft-aid" />
     <label>title</label><input id="draft-title" value="无标题" />
     <label>summary（可选）</label><textarea id="draft-summary" rows="2"></textarea>
@@ -162,7 +222,7 @@
   </section>
 
   <section class="card">
-    <h3>12. POST /api/articles/manage/:aid/submit（需登录）</h3>
+    <h3>15. POST /api/articles/manage/:aid/submit（需登录）</h3>
     <label>aid</label><input id="submit-aid" />
     <button id="submit-btn">提交审核（直接发布）</button>
     <div class="status" id="submit-status"></div>
@@ -170,21 +230,26 @@
   </section>
 
   <section class="card">
-    <h3>13. PATCH /api/articles/manage/:aid（需登录）</h3>
+    <h3>16. PATCH /api/articles/manage/:aid（需登录）</h3>
     <label>aid</label><input id="upd-aid" />
-    <label>ver（可选）</label><input id="upd-ver" type="number" min="0" />
     <label>desiredSlug（可选）</label><input id="upd-slug" />
     <label>coverId（可选）</label><input id="upd-cover" />
     <label>title（可选）</label><input id="upd-title" />
     <label>summary（可选）</label><textarea id="upd-summary" rows="2"></textarea>
     <label>content（可选）</label><textarea id="upd-content" rows="6"></textarea>
+    <label>newTags（可重复添加）</label>
+    <div id="upd-new-tags"></div>
+    <button class="secondary" id="upd-new-tag-add" style="margin-top:6px">添加 newTag</button>
+    <label>delTags（可重复添加）</label>
+    <div id="upd-del-tags"></div>
+    <button class="secondary" id="upd-del-tag-add" style="margin-top:6px">添加 delTag</button>
     <button id="upd-btn">更新</button>
     <div class="status" id="upd-status"></div>
     <pre id="upd-out">—</pre>
   </section>
 
   <section class="card">
-    <h3>14. PATCH /api/articles/manage/:aid/vis（需登录）</h3>
+    <h3>17. PATCH /api/articles/manage/:aid/vis（需登录）</h3>
     <label>aid</label><input id="vis-aid" />
     <label>vis</label>
     <select id="vis-val"><option value="true">true</option><option value="false">false</option></select>
@@ -194,7 +259,7 @@
   </section>
 
   <section class="card">
-    <h3>15. DELETE /api/articles/manage/:aid（需登录）</h3>
+    <h3>18. DELETE /api/articles/manage/:aid（需登录）</h3>
     <label>aid</label><input id="del-aid" />
     <button id="del-btn">放入回收站</button>
     <div class="status" id="del-status"></div>
@@ -202,11 +267,27 @@
   </section>
 
   <section class="card">
-    <h3>16. POST /api/articles/manage/:aid/restore（需登录）</h3>
+    <h3>19. POST /api/articles/manage/:aid/restore（需登录）</h3>
     <label>aid</label><input id="res-aid" />
     <button id="res-btn">恢复文章</button>
     <div class="status" id="res-status"></div>
     <pre id="res-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>20. PUT /api/articles/:slug/assmts（需登录）</h3>
+    <label>slug</label><input id="put-slug" />
+    <label>likeStatus</label>
+    <select id="put-like">
+      <option value="0">0（无）</option>
+      <option value="1">1（赞）</option>
+      <option value="-1">-1（踩）</option>
+    </select>
+    <label>starred</label>
+    <select id="put-star"><option value="false">false</option><option value="true">true</option></select>
+    <button id="put-btn">更新文章评价</button>
+    <div class="status" id="put-status"></div>
+    <pre id="put-out">—</pre>
   </section>
 
 </main>
@@ -225,35 +306,87 @@
     }
   }
 
-  async function call(method, url, body, token, isForm) {
+  async function call(method, url, body, token) {
     const headers = {};
-    if (!isForm && body !== undefined) headers["Content-Type"] = "application/json";
+    if (body !== undefined) headers["Content-Type"] = "application/json";
     if (token) headers["Authorization"] = "Bearer " + token;
     const res = await fetch(url, {
-        method,
-        headers,
-        body: body === undefined ? undefined : (isForm ? body : JSON.stringify(body)),
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
     const text = await res.text();
     let data; try { data = JSON.parse(text); } catch { data = text; }
     return { status: res.status, ok: res.ok, data };
-}
-
+  }
+  /** 构造 query string，数组用重复 key 形式 ?a=1&a=2 */
   function qs(params) {
     const p = new URLSearchParams();
     for (const [k, v] of Object.entries(params)) {
-      if (v !== undefined && v !== null && v !== "") p.set(k, String(v));
+      if (v === undefined || v === null || v === "") continue;
+      if (Array.isArray(v)) {
+        for (const item of v) p.append(k, String(item));
+      } else {
+        p.set(k, String(v));
+      }
     }
     const s = p.toString();
     return s ? `?${s}` : "";
   }
 
+  // ---------- 动态 tag 输入 ----------
+  const tagInputs = {
+    search: [], create: [], updNew: [], updDel: [],
+  };
+
+  function renderTagInputs(containerId, key) {
+    const container = $(containerId);
+    container.innerHTML = "";
+    tagInputs[key].forEach((tag, idx) => {
+      const row = document.createElement("div");
+      row.className = "row";
+      row.style.marginTop = "6px";
+      const input = document.createElement("input");
+      input.value = tag;
+      input.placeholder = "tag";
+      input.addEventListener("input", () => { tagInputs[key][idx] = input.value; });
+      const del = document.createElement("button");
+      del.className = "secondary";
+      del.textContent = "删除";
+      del.style.marginTop = "0";
+      del.style.flex = "0 0 auto";
+      del.addEventListener("click", () => {
+        tagInputs[key].splice(idx, 1);
+        renderTagInputs(containerId, key);
+      });
+      row.appendChild(input);
+      row.appendChild(del);
+      container.appendChild(row);
+    });
+  }
+
+  function addTagInput(containerId, key) {
+    tagInputs[key].push("");
+    renderTagInputs(containerId, key);
+  }
+
+  $("srch-tag-add").addEventListener("click", () => addTagInput("srch-tags", "search"));
+  $("create-tag-add").addEventListener("click", () => addTagInput("create-tags", "create"));
+  $("upd-new-tag-add").addEventListener("click", () => addTagInput("upd-new-tags", "updNew"));
+  $("upd-del-tag-add").addEventListener("click", () => addTagInput("upd-del-tags", "updDel"));
+
+  function collectTags(key) {
+    return tagInputs[key].map(s => s.trim()).filter(Boolean);
+  }
+
+  // ---------- token ----------
   $("tk-save").addEventListener("click", () => {
     state.accessToken = $("tk").value.trim();
     localStorage.setItem("test-access-token", state.accessToken);
     $("token-hint").textContent = state.accessToken ? "已设置 access token" : "未登录";
   });
 
+  // ---------- 公开读 ----------
   $("pub-btn").addEventListener("click", async () => {
     const slug = $("pub-slug").value.trim();
     if (!slug) { show($("pub-out"), "请填写 slug", false); return; }
@@ -264,7 +397,7 @@
   $("vers-btn").addEventListener("click", async () => {
     const slug = $("vers-slug").value.trim();
     if (!slug) { show($("vers-out"), "请填写 slug", false); return; }
-    const r = await call("GET", `/api/articles/${encodeURIComponent(slug)}/versions${qs({ offset: $("vers-offset").value, limit: $("vers-limit").value })}`);
+    const r = await call("GET", `/api/articles/${encodeURIComponent(slug)}/versions${qs({ cursor: $("vers-cursor").value, limit: $("vers-limit").value })}`);
     show($("vers-out"), r.data, r.ok);
   });
 
@@ -282,10 +415,23 @@
   });
 
   $("srch-btn").addEventListener("click", async () => {
-    const r = await call("GET", `/api/articles/search${qs({ text: $("srch-text").value, match: $("srch-match").value, cursor: $("srch-cursor").value, limit: $("srch-limit").value })}`);
+    const tags = collectTags("search");
+    const r = await call("GET", `/api/articles/search${qs({
+      text: $("srch-text").value,
+      match: $("srch-match").value,
+      tags: tags.length ? tags : undefined,
+      cursor: $("srch-cursor").value,
+      limit: $("srch-limit").value,
+    })}`);
     show($("srch-out"), r.data, r.ok);
   });
 
+  $("ua-btn").addEventListener("click", async () => {
+    const r = await call("GET", `/api/articles/assmts${qs({ uid: $("ua-uid").value, cursor: $("ua-cursor").value, limit: $("ua-limit").value })}`);
+    show($("ua-out"), r.data, r.ok);
+  });
+
+  // ---------- 管理读 ----------
   $("man-btn").addEventListener("click", async () => {
     const aid = $("man-aid").value.trim();
     if (!aid) { show($("man-out"), "请填写 aid", false); return; }
@@ -296,7 +442,7 @@
   $("manv-btn").addEventListener("click", async () => {
     const aid = $("manv-aid").value.trim();
     if (!aid) { show($("manv-out"), "请填写 aid", false); return; }
-    const r = await call("GET", `/api/articles/manage/${encodeURIComponent(aid)}/versions${qs({ offset: $("manv-offset").value, limit: $("manv-limit").value })}`, undefined, state.accessToken);
+    const r = await call("GET", `/api/articles/manage/${encodeURIComponent(aid)}/versions${qs({ cursor: $("manv-cursor").value, limit: $("manv-limit").value })}`, undefined, state.accessToken);
     show($("manv-out"), r.data, r.ok);
   });
 
@@ -318,10 +464,35 @@
     show($("manl-out"), r.data, r.ok);
   });
 
+  $("ev-btn").addEventListener("click", async () => {
+    const aid = $("ev-aid").value.trim();
+    if (!aid) { show($("ev-out"), "请填写 aid", false); return; }
+    const scope = $("ev-scope").value;
+    const ver = $("ev-ver").value;
+    if (scope && ver !== "") { show($("ev-out"), "scope 与 ver 互斥，只能填一个", false); return; }
+    const r = await call("GET", `/api/articles/manage/${encodeURIComponent(aid)}/events${qs({
+      scope: scope || undefined,
+      ver: ver !== "" ? ver : undefined,
+      type: $("ev-type").value,
+      cursor: $("ev-cursor").value,
+      limit: $("ev-limit").value,
+    })}`, undefined, state.accessToken);
+    show($("ev-out"), r.data, r.ok);
+  });
+
+  $("maa-btn").addEventListener("click", async () => {
+    const aid = $("maa-aid").value.trim();
+    if (!aid) { show($("maa-out"), "请填写 aid", false); return; }
+    const r = await call("GET", `/api/articles/manage/${encodeURIComponent(aid)}/assmts${qs({ cursor: $("maa-cursor").value, limit: $("maa-limit").value })}`, undefined, state.accessToken);
+    show($("maa-out"), r.data, r.ok);
+  });
+
+  // ---------- 写操作 ----------
   $("create-btn").addEventListener("click", async () => {
     const body = {};
     if ($("create-slug").value.trim()) body.desiredSlug = $("create-slug").value.trim();
-    if ($("create-cover").value.trim()) body.coverId = $("create-cover").value.trim();
+    const tags = collectTags("create");
+    if (tags.length) body.tags = tags;
     const r = await call("POST", "/api/articles/manage", body, state.accessToken);
     show($("create-out"), r.data, r.ok);
   });
@@ -351,7 +522,11 @@
     if ($("upd-title").value.trim()) body.title = $("upd-title").value;
     if ($("upd-summary").value) body.summary = $("upd-summary").value;
     if ($("upd-content").value) body.content = $("upd-content").value;
-    const r = await call("PATCH", `/api/articles/manage/${encodeURIComponent(aid)}${qs({ ver: $("upd-ver").value })}`, body, state.accessToken);
+    const newTags = collectTags("updNew");
+    if (newTags.length) body.newTags = newTags;
+    const delTags = collectTags("updDel");
+    if (delTags.length) body.delTags = delTags;
+    const r = await call("PATCH", `/api/articles/manage/${encodeURIComponent(aid)}`, body, state.accessToken);
     show($("upd-out"), r.data, r.ok);
   });
 
@@ -376,6 +551,17 @@
     show($("res-out"), r.data, r.ok);
   });
 
+  $("put-btn").addEventListener("click", async () => {
+    const slug = $("put-slug").value.trim();
+    if (!slug) { show($("put-out"), "请填写 slug", false); return; }
+    const r = await call("PUT", `/api/articles/${encodeURIComponent(slug)}/assmts`, {
+      likeStatus: Number($("put-like").value),
+      starred: $("put-star").value === "true",
+    }, state.accessToken);
+    show($("put-out"), r.data, r.ok);
+  });
+
+  // 初始化
   const saved = localStorage.getItem("test-access-token");
   if (saved) { state.accessToken = saved; $("tk").value = saved; $("token-hint").textContent = "已设置 access token"; }
 })();

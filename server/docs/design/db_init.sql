@@ -95,7 +95,7 @@ CREATE TABLE user_article_assmts (
     user_id TEXT NOT NULL,
     article_id TEXT NOT NULL,
     like_status INTEGER NOT NULL DEFAULT 0 CHECK (like_status IN (0, 1, -1)), -- none: 0, like: 1, dislike: -1
-    stared INTEGER NOT NULL DEFAULT 0 CHECK (stared IN (0, 1)),
+    starred INTEGER NOT NULL DEFAULT 0 CHECK (starred IN (0, 1)),
     
     updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
 
@@ -174,7 +174,7 @@ CREATE TABLE user_comment_assmts (
 CREATE TABLE verify_codes (
     email TEXT NOT NULL,
     code TEXT NOT NULL,
-    purpose TEXT NOT NULL CHECK (purpose IN ('register', 'login', 'retrieve', 'unregister')),
+    purpose TEXT NOT NULL CHECK (purpose IN ('register', 'login', 'reset', 'unregister')),
     sent_at INTEGER NOT NULL DEFAULT (unixepoch()),
     expires_at INTEGER NOT NULL,
     attempts INTEGER NOT NULL DEFAULT 0, -- current attempt time

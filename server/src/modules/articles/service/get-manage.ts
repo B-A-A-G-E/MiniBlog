@@ -1,4 +1,4 @@
-import { eq, lte, isNull, isNotNull, and, max, desc, sql } from "drizzle-orm";
+import { eq, lte, isNull, isNotNull, and, max, desc } from "drizzle-orm";
 
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -13,22 +13,24 @@ import type {
     ArticleLimitResp,
     ArticleEventsResp
 } from "@Blog/shared/articles/schemas/index.js";
-import type { OffsetQuery } from "@Blog/shared/schema.js";
+import type { NumCursorQuery } from "@Blog/shared/schema.js";
 import type { UserId } from "@Blog/shared/users/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { articleEvents, articles, articleTags, articleVers } from "@/db/schema.js";
 import { getArticleContentPath } from "../repo.js";
 
-import { ArticleNotExistsError, ArticleVerNotExistsError } from "../error.js";
+import { ArticleNotExistsError, ArticleVerNotExistsError, RequireAuthorError } from "../error.js";
+import { verifyExistsAndAuthor } from "./verify.js";
 
-function getMetaById(conn: Conn, id: ArticleId, uid: UserId): ArticleMeta | null {
+function getMetaById(conn: Conn, id: ArticleId, uid: UserId): ArticleMeta | "NOT_EXISTS" | "FORBIDDEN" {
     return conn.transaction(tx => {
-        const meta = conn
-            .select({
+        let meta: any;
+        
+        try {
+            meta = verifyExistsAndAuthor(tx, id, uid, {
                 id: articles.id,
                 authorId: articles.authorId,
-
                 slug: articles.slug,
                 desiredSlug: articles.desiredSlug,
                 coverId: articles.coverId,
@@ -46,14 +48,17 @@ function getMetaById(conn: Conn, id: ArticleId, uid: UserId): ArticleMeta | null
                 createdAt: articles.createdAt,
                 updatedAt: articles.updatedAt,
                 expiresAt: articles.expiresAt
-            }).from(articles)
-            .where(and(
-                eq(articles.authorId, uid),
-                eq(articles.id, id)
-            ))
-        .get();
+            });
+        } catch (err) {
+            if (err instanceof ArticleNotExistsError)
+                meta = "NOT_EXISTS";
+            else if (err instanceof RequireAuthorError)
+                meta = "FORBIDDEN";
+            else
+                throw err;
+        }
 
-        if (!meta) return null;
+        if (typeof(meta) === "string") return meta;
 
         const tags = tx
             .select({ tag: articleTags.tag })
@@ -85,8 +90,9 @@ function getVerMeta(conn: Conn, aid: ArticleId, uid: UserId, ver?: ArticleVer): 
             expiresAt: articleVers.expiresAt
         })
         .from(articleVers)
-        .innerJoin(articles, eq(articleVers.articleId, aid))
+        .innerJoin(articles, eq(articleVers.articleId, articles.id))
         .where(and(
+            eq(articleVers.articleId, aid),
             eq(articles.authorId, uid),
             ver ? eq(articleVers.ver, ver) : undefined
         ));
@@ -97,9 +103,11 @@ function getVerMeta(conn: Conn, aid: ArticleId, uid: UserId, ver?: ArticleVer): 
 export function getArticleMeta(conn: Conn, id: ArticleId, uid: UserId, ver?: ArticleVer): ArticleResp {
     return conn.transaction(tx => {
         const emeta = getMetaById(tx, id, uid);
-        if (!emeta) throw new ArticleNotExistsError();
+        if (emeta === "NOT_EXISTS") throw new ArticleNotExistsError();
+        else if (emeta === "FORBIDDEN") throw new RequireAuthorError();
+        
         let vmeta: ArticleVerMeta | { ver: 0, title: null, summary: null, publishedAt: null } | null
-            = getVerMeta(tx,emeta.id, uid, ver);
+            = getVerMeta(tx, emeta.id, uid, ver);
         if (!vmeta && ver) throw new ArticleVerNotExistsError(); // 尝试获取最新版时无结果是正常情况，但指定版本时为异常
         else if (!vmeta) vmeta = { ver: 0, title: null, summary: null, publishedAt: null };
 
@@ -113,54 +121,58 @@ export function getArticleMeta(conn: Conn, id: ArticleId, uid: UserId, ver?: Art
     });
 }
 
-export function getArticleVers(conn: Conn, id: ArticleId, query: OffsetQuery, uid: UserId): ArticleVersResp {
+export function getArticleVers(conn: Conn, id: ArticleId, query: NumCursorQuery, uid: UserId): ArticleVersResp {
     return conn.transaction(tx => {
         const emeta = getMetaById(tx, id, uid);
-        if (!emeta) throw new ArticleNotExistsError();
+        if (emeta === "NOT_EXISTS") throw new ArticleNotExistsError();
+        else if (emeta === "FORBIDDEN") throw new RequireAuthorError();
 
         const vers: ArticleVerMeta[] = [];
 
-        const verCount = tx
-            .select({ count: max(articleVers.ver) })
+        const list = tx
+            .select({ ver: articleVers.ver })
             .from(articleVers)
-            .where(eq(articleVers.articleId, emeta.id))
-        .get();
-        if (!verCount || !verCount.count) return { entity: emeta, vers: [], hasNext: false };
+            .where(and(
+                eq(articleVers.articleId, emeta.id),
+                query.cursor ? lte(articleVers.createdAt, query.cursor) : undefined
+            ))
+            .orderBy(desc(articleVers.createdAt))
+            .limit(query.limit + 1)
+        .all();
 
-        const offset = Math.min(query.offset ?? verCount.count, verCount.count);
-        const before = Math.max(offset - query.limit, 0);
+        if (list.length === 0) return { entity: emeta, vers: [], nextCursor: null };
 
-        for (let i = offset; i > before; i--) {
-            const ver = getVerMeta(tx, emeta.id, uid, i);
+        for (const i of list) {
+            const ver = getVerMeta(tx, emeta.id, uid, i.ver);
             if (ver) vers.push(ver);
-        } // 由于一篇文章仅能拥有一篇草稿，且只能删除草稿版本，故不会出现空版本
+        }
+
+        const hasNext = vers.length > query.limit;
+        const items = hasNext ? vers.slice(0, query.limit) : vers;
+        const nextCursor = hasNext && items.length > 0
+            ? vers[vers.length - 1]!.createdAt
+            : null;
 
         return {
             entity: emeta,
-            vers,
-            hasNext: before > 0
+            vers: items,
+            nextCursor
         };
     });
 }
 
 export async function getArticleContent(conn: Conn, id: ArticleId, ver: ArticleVer, uid: UserId): Promise<string> {
-        const basis = conn.transaction(tx => {
-            const aid = tx.select({ id: articles.id })
-                .from(articles)
-                .where(and(
-                    eq(articles.authorId, uid),
-                    eq(articles.id, id)
-                ))
-            .get();
-            if (!aid) throw new ArticleNotExistsError();
-            const fp = getArticleContentPath(tx, and(eq(articleVers.articleId, aid.id), eq(articleVers.ver, ver))!);
+        const { aid, filePath } = conn.transaction(tx => {
+            const art = verifyExistsAndAuthor(tx, id, uid, {});
+            const fp = getArticleContentPath(tx, and(eq(articleVers.articleId, art.id), eq(articleVers.ver, ver))!);
+            if (!fp) throw new ArticleVerNotExistsError();
             return {
-                aid: aid.id,
+                aid: art.id,
                 filePath: fp!
             };
         });
         
-        return await readFile(path.join(STORAGE_ARTICLES, basis.aid, basis.filePath), { encoding: "utf-8" });
+        return await readFile(path.join(STORAGE_ARTICLES, aid, filePath), { encoding: "utf-8" });
 }
 
 export function getArticlesByStatus(conn: Conn, query: ArticleManageQuery, uid: UserId): ArticleLimitResp {
@@ -168,7 +180,6 @@ export function getArticlesByStatus(conn: Conn, query: ArticleManageQuery, uid: 
         const bases = tx.select({ id: articles.id, ver: articleVers.ver })
             .from(articles)
             .innerJoin(articleVers, and(
-                eq(articles.authorId, uid),
                 eq(articles.id, articleVers.articleId),
                 query.cursor ? lte(articles.id, query.cursor) : undefined
             ))
@@ -199,28 +210,38 @@ export function getArticlesByStatus(conn: Conn, query: ArticleManageQuery, uid: 
             ? results[results.length - 1]!.id
             : null;
         
-        return { results, nextCursor };
+        return { items, nextCursor };
     });
 }
 
-export function getArticleEvents(conn: Conn, aid: ArticleId, query: ArticleEventQuery): ArticleEventsResp {
+export function getArticleEvents(conn: Conn, aid: ArticleId, query: ArticleEventQuery, uid: UserId): ArticleEventsResp {
     return conn.transaction(tx => {
         const rt = tx.select({
+                id: articleEvents.id,
                 ver: articleEvents.articleVer,
-                operatorId: sql<string>`${articleEvents.operatorId}`,
+                operatorId: articleEvents.operatorId,
                 event: articleEvents.event,
                 happenedAt: articleEvents.happenedAt
             })
             .from(articleEvents)
+            .innerJoin(articles, eq(articleEvents.articleId, articles.id))
             .where(and(
                 eq(articleEvents.articleId, aid),
+                eq(articles.authorId, uid),
+
                 query.ver !== undefined
                 ? eq(articleEvents.articleVer, query.ver)
                 : query.scope ==="entity"
-                ? isNull(articleVers.ver)
+                ? isNull(articleEvents.articleVer)
                 : query.scope === "vers"
                 ? isNotNull(articleEvents.articleVer)
-                : undefined // query.scope === "all"
+                : undefined, // query.scope === "all"
+                
+                query.type === "all"
+                ? undefined
+                : eq(articleEvents.event, query.type),
+                
+                query.cursor ? lte(articleEvents.happenedAt, query.cursor) : undefined
             ))
             .orderBy(desc(articleEvents.id))
             .limit(query.limit + 1)
@@ -229,7 +250,7 @@ export function getArticleEvents(conn: Conn, aid: ArticleId, query: ArticleEvent
         const hasNext = rt.length > query.limit;
         const items = hasNext ? rt.slice(0, query.limit) : rt;
         const nextCursor = hasNext && items.length > 0
-            ? rt[rt.length - 1]!.happenedAt
+            ? rt[rt.length - 1]!.id
             : null;
         
         return { events: items, nextCursor };

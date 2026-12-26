@@ -17,6 +17,7 @@ import { UserNotExistsError } from "#/users/error.js";
 
 import { EmailRegdError } from "../error.js";
 import { verifyCaptcha } from "./captcha.js";
+import { getTimeInSec } from "@/common/utils/timestamp.js";
 
 // 开启 smtp
 const transport = createTransport({
@@ -69,14 +70,14 @@ export async function sendCode(conn: Conn, body: SendCodeBody) {
 
     if (body.purpose === "register" && emailExists) {
         throw new EmailRegdError();
-    } else if ((body.purpose === "login" || body.purpose === "retrieve" || body.purpose === "unregister") && !emailExists) {
+    } else if ((body.purpose === "login" || body.purpose === "reset" || body.purpose === "unregister") && !emailExists) {
         throw new UserNotExistsError();
     }
 
     const code = generateNumericCode();
 
     // 缓存验证码
-    const sentAt = Math.floor(new Date().getTime() / 1000);
+    const sentAt = getTimeInSec();
     const newCode: typeof verifyCodes.$inferInsert = {
         email: body.email,
         code: code,

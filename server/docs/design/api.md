@@ -12,7 +12,7 @@ POST /send-code # 发送邮箱验证码
 POST /register # 注册
 POST /login # 登录
 POST /logout # 登出
-POST /retrieve-pwd # 找回密码
+POST /reset-pwd # 找回密码
 POST /unregister # 注销
 POST /refresh # 刷新 token
 ```
@@ -35,16 +35,26 @@ prefix: `/articles`
 
 ``` bash
 GET /:slug?ver= # 依据 slug 和版本（不填: 最新版）获取已发布文章元数据
-GET /:slug/versions # 获取已发布文章所有已发布版本元数据
+GET /:slug/versions?cursor=&limit= # 获取已发布文章所有已发布版本元数据
 GET /:slug/content?ver= # 获取已发布文章正文（该请求必须指定 ver）
 
 GET /?uid=&cursor=&limit= # 依据作者 id 获取文章元数据列表
-GET /search?text=&match=&cursor=&limit= # 按匹配对象（match）搜索文章（all（默认）, slug, title, summary）
+GET /search?text=&match=&tags=&tags=&cursor=&limit= # 按匹配对象（match）和标签（可选，全部匹配）搜索文章（all（默认）, slug, title, summary）
+GET /assmts?uid=&cursor=&limit= # 依据 uid 获取文章评价
 
 GET /manage/:aid?ver= # 依据 aid 和版本（不填: 最新版）获取文章元数据
-GET /manage/:aid/versions # 获取文章所有版本元数据
+GET /manage/:aid/versions?cursor=&limit= # 获取文章所有版本元数据
 GET /manage/:aid/content?ver= # 获取文章正文（该请求必须指定 ver）
 GET /manage?estatus=&vstatus=&cursor=&limit= # 依据文章实体状态（estatus）或版本状态（vstatus）获取文章元数据列表
+GET /manage/:aid/events?scope=&ver=&type=&cursor=&limit= # 按范围、类型和版本获取文章事件
+"""
+scope, ver 互斥
+所有事件：scope=all
+实体事件：scope=entity
+所有版本事件：scope=vers
+第一版事件：ver=1
+"""
+GET /manage/:aid/assmts?cursor=&limit= # 获取文章评价
 
 POST /manage # 创建新文章实体
 POST /manage/:aid/submit # 提交审核（直接发布）
@@ -53,6 +63,7 @@ PATCH /manage/:aid # 更新草稿
 PATCH /manage/:aid/vis # 更新文章可见性
 DELETE /manage/:aid # 文章实体放回收站
 POST /manage/:aid/restore # 恢复文章
+PUT /:slug/assmts # 更新文章评价
 ```
 
 ### files

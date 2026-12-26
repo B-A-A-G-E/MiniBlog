@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
 import { eq, and } from "drizzle-orm";
 import { articles, articleVers } from "@/db/schema.js";
 import type { Conn } from "@/db/index.js";
@@ -12,10 +15,13 @@ import type { FileId } from "@Blog/shared/files/schema.js";
 
 import { AppError } from "@/common/error.js";
 import { articleCode } from "@Blog/shared/errors/code.js";
-import { ArticleNotExistsError, ArticleSlugRegdError, ArticleVerNotExistsError } from "../error.js";
+import { ArticleNotExistsError, ArticleSlugRegdError, ArticleVerNotExistsError, RequireAuthorError } from "../error.js";
 
 import { verifyFileUsable } from "#/files/service/index.js";
 import { recordArticleEvent } from "./audit.js";
+import { getTimeInSec } from "@/common/utils/timestamp.js";
+import { STORAGE_ARTICLES } from "@/common/constant.js";
+import { verifyExistsAndAuthor } from "./verify.js";
 
 const FILE_URL_RE = /\/api\/files\/([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})/gi;
 
@@ -66,24 +72,42 @@ function verifyArticleContentImages(
     return result;
 }
 
-export function submitVer(conn: Conn, aid: ArticleId, uid: UserId) {
-    conn.transaction(tx => {
-        try {
-            const now = Math.floor(new Date().getTime() / 1000);
+export async function submitVer(conn: Conn, aid: ArticleId, uid: UserId) {
+    try {
+        const now = getTimeInSec();
 
-            // 放在 UPDATE article_vers 无法确认是文章还是版本不存在，放在 UPDATE articles 会被前一条 UPDATE 截断
-            const entity = tx
-                .select({ id: articles.id })
-                .from(articles)
+        // 放在 UPDATE article_vers 无法确认是文章还是版本不存在，放在 UPDATE articles 会被前一条 UPDATE 截断
+        const { ver, fp } = conn.transaction(tx => {
+            verifyExistsAndAuthor(tx, aid, uid, {});
+            
+            const ver = tx
+                .select({
+                    ver: articleVers.ver,
+                    fp: articleVers.filePath })
+                .from(articleVers)
                 .where(and(
-                    eq(articles.authorId, uid),
-                    eq(articles.id, aid)
+                    eq(articleVers.articleId, aid),
+                    eq(articleVers.status, "draft") // 草稿一定为最新版
                 ))
             .get();
-                
-            if (!entity) throw new ArticleNotExistsError();
             
-            const ver = tx.update(articleVers)
+            if (!ver) throw new ArticleVerNotExistsError();
+
+            return { ver: ver.ver, fp: ver.fp };
+        });
+        
+        verifyArticleContentImages(
+            conn,
+            await readFile(
+                path.join(STORAGE_ARTICLES, aid, fp),
+                { encoding: "utf-8" }
+            ),
+            aid,
+            uid
+        );
+        
+        conn.transaction(tx => {
+            const vbasis = tx.update(articleVers)
                 .set({
                     status: "published",
                     publishedAt: now,
@@ -91,31 +115,29 @@ export function submitVer(conn: Conn, aid: ArticleId, uid: UserId) {
                 })
                 .where(and(
                     eq(articleVers.articleId, aid),
-                    eq(articleVers.status, "draft") // 草稿一定为最新版
+                    eq(articleVers.ver, ver)
                 ))
                 .returning()
             .get();
             
-            if (!ver) throw new ArticleVerNotExistsError();
-            
             tx.update(articles)
                 .set({
                     slug: articles.desiredSlug,
-                    currentVer: ver.ver,
+                    currentVer: vbasis.ver,
                     updatedAt: now
                 })
                 .where(eq(articles.id, aid))
             .run(); // aid 不存在的情况已被处理
 
-            recordArticleEvent(tx, { aid, ver: ver.ver, event: "submitted", uid });
-            recordArticleEvent(tx, { aid, ver: ver.ver, event: "published", uid });
-        } catch (err) {
-            if (err instanceof SqliteError) {
-                if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
-                    if (err.message.includes("articles.slug")) throw new ArticleSlugRegdError();
-                }
+            recordArticleEvent(tx, { aid, ver: vbasis.ver, event: "submitted", uid });
+            recordArticleEvent(tx, { aid, ver: vbasis.ver, event: "published", uid });
+        });
+    } catch (err) {
+        if (err instanceof SqliteError) {
+            if (err.code === "SQLITE_CONSTRAINT_UNIQUE") {
+                if (err.message.includes("articles.slug")) throw new ArticleSlugRegdError();
             }
-            throw err;
         }
-    });
+        throw err;
+    }
 }

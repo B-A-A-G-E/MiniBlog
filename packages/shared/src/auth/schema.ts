@@ -76,14 +76,14 @@ export type LoginBody = z.infer<typeof loginBodySchema>;
 export const loginRespSchema = regRespSchema;
 export type LoginResp = z.infer<typeof loginRespSchema>;
 
-// retrieve-pwd
+// reset-pwd
 
-export const retrievePwdBodySchema = z.object({
+export const resetPwdBodySchema = z.object({
     email: z.email(),
     verifyCode: verifyCodeSchema,
     newPwd: pwdSchema
 });
-export type RetrievePwdBody = z.infer<typeof retrievePwdBodySchema>;
+export type ResetPwdBody = z.infer<typeof resetPwdBodySchema>;
 
 // logout
 

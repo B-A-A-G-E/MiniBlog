@@ -14,7 +14,8 @@ export function deleteFileById(conn: Conn, id: FileId, uploaderId: UserId) {
         const f = tx
             .select({
                 uploaderId: files.uploaderId,
-                prvwId: files.prvwId
+                prvwId: files.prvwId,
+                isPrvw: files.isPrvw
             })
             .from(files)
             .where(eq(files.id, id))
@@ -22,6 +23,12 @@ export function deleteFileById(conn: Conn, id: FileId, uploaderId: UserId) {
         
         if (!f) throw new FileNotExistsError();
         if (f.uploaderId !== uploaderId) throw new ForbiddenError();
+
+        if (f.isPrvw) {
+            tx.delete(files)
+                .where(eq(files.prvwId, id))
+            .run();
+        } // 若是预览图，删除原图
         
         tx.delete(files)
             .where(or(

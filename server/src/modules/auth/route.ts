@@ -5,7 +5,7 @@ import {
     sendCodeBodySchema,
     regBodySchema, regRespSchema,
     loginBodySchema, loginRespSchema,
-    retrievePwdBodySchema,
+    resetPwdBodySchema,
     logoutBodySchema,
     unregBodySchema,
     refreshBodySchema, refreshRespSchema
@@ -15,7 +15,7 @@ import {
     sendCode,
     register,
     login,
-    retrievePwd,
+    resetPwd,
     logout,
     unregister,
     refresh
@@ -67,13 +67,13 @@ const authRoutes: FastifyPluginAsyncZod = async (app) => {
         return await login(app.db, req.body);
     });
     
-    app.post("/retrieve-pwd", {
+    app.post("/reset-pwd", {
         config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
         schema: {
-            body: retrievePwdBodySchema
+            body: resetPwdBodySchema
         }
     }, async (req) => {
-        await retrievePwd(app.db, req.body);
+        await resetPwd(app.db, req.body);
         return { ok: true };
     });
 

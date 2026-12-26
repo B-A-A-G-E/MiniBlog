@@ -49,7 +49,7 @@
     <select id="sc-purpose">
       <option value="register">register</option>
       <option value="login">login</option>
-      <option value="retrieve">retrieve</option>
+      <option value="reset">reset</option>
       <option value="unregister">unregister</option>
     </select>
     <label>capId</label><input id="sc-capid" />
@@ -99,7 +99,7 @@
   </section>
 
   <section class="card">
-    <h3>7. POST /api/auth/retrieve-pwd</h3>
+    <h3>7. POST /api/auth/reset-pwd</h3>
     <label>email</label><input id="rp-email" value="test@example.com" />
     <label>verifyCode</label><input id="rp-code" />
     <label>newPwd</label><input id="rp-pwd" type="password" value="newpassword123" />
@@ -219,7 +219,7 @@
   });
 
   $("rp-btn").addEventListener("click", async () => {
-    const r = await call("POST", "/api/auth/retrieve-pwd", {
+    const r = await call("POST", "/api/auth/reset-pwd", {
       email: $("rp-email").value,
       verifyCode: $("rp-code").value,
       newPwd: $("rp-pwd").value,

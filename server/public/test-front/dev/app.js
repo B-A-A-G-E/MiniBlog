@@ -7,7 +7,10 @@
     accessToken: localStorage.getItem("test-access-token") || "",
     refreshToken: localStorage.getItem("test-refresh-token") || "",
     logs: loadLogs(),
-    articleSearch: { text: "", match: "title", cursor: "" },
+    articleSearch: { text: "", match: "title", tags: [], cursor: "" },
+    articleAssmt: { likeStatus: 0, starred: false },
+    eventCursor: null,
+    originalArticle: null,
     currentManageArticle: null,
     objectUrls: new Set()
   };
@@ -21,6 +24,7 @@
       console.error("无法读取请求日志：", error);
       return [];
     }
+
   }
 
   function redact(value, key) {
@@ -201,6 +205,23 @@
     return result ? `?${result}` : "";
   }
 
+  function parseTags(value) {
+    return String(value || "")
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter(Boolean);
+  }
+
+  function articleSearchQuery(text, match, tags, cursor, limit) {
+    const params = new URLSearchParams();
+    if (text) params.set("text", text);
+    if (match) params.set("match", match);
+    tags.forEach((tag) => params.append("tags", tag));
+    if (cursor) params.set("cursor", cursor);
+    params.set("limit", String(limit || 20));
+    return params.toString();
+  }
+
   function showPage(name) {
     document.querySelectorAll(".page").forEach((page) => page.classList.toggle("active", page.id === `page-${name}`));
     document.querySelectorAll(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.page === name));
@@ -234,11 +255,13 @@
       summary.textContent = article.summary || "暂无摘要";
       const metadata = document.createElement("p");
       metadata.textContent = `Slug：${article.slug || "—"}　作者：${article.authorId || "—"}　版本：${article.ver ?? article.currentVer ?? "—"}`;
+      const tags = document.createElement("p");
+      tags.textContent = `标签：${Array.isArray(article.tags) ? article.tags.join("、") : "无"}`;
       const actions = document.createElement("div");
       actions.className = "actions";
       if (article.slug) actions.appendChild(makeButton("阅读", "read-from-card", { slug: article.slug }));
       if (article.authorId) actions.appendChild(makeButton("查看作者文章", "author-from-card", { uid: article.authorId }));
-      card.append(title, summary, metadata, actions);
+      card.append(title, summary, metadata, tags, actions);
       container.appendChild(card);
     }
   }
@@ -517,6 +540,61 @@
     loadImage(image, `/api/files/${encodeURIComponent(fileId)}`, true);
   }
 
+  function updateAssmtButtons() {
+    document.querySelectorAll("[data-assmt]").forEach((button) => {
+      const isActive = button.dataset.assmt === "like"
+        ? state.articleAssmt.likeStatus === 1
+        : button.dataset.assmt === "dislike"
+          ? state.articleAssmt.likeStatus === -1
+          : state.articleAssmt.starred;
+      button.classList.toggle("active", isActive);
+      button.setAttribute("aria-pressed", String(isActive));
+    });
+  }
+
+  function eventLabel(type) {
+    return {
+      created: "创建文章",
+      updated: "更新文章",
+      submitted: "提交审核",
+      rejected: "审核拒绝",
+      published: "发布文章",
+      trashed: "移入回收站",
+      restored: "恢复文章",
+      archived: "归档文章",
+      hidden: "隐藏文章",
+      shown: "显示文章"
+    }[type] || type;
+  }
+
+  function renderEventTimeline(events, append) {
+    const timeline = $("event-timeline");
+    if (!append) timeline.replaceChildren();
+    if (!Array.isArray(events) || events.length === 0) {
+      if (!append) {
+        const empty = document.createElement("p");
+        empty.className = "muted";
+        empty.textContent = "暂无文章事件。";
+        timeline.appendChild(empty);
+      }
+      return;
+    }
+    for (const event of events) {
+      const item = document.createElement("article");
+      item.className = "event-item";
+      const title = document.createElement("strong");
+      title.textContent = eventLabel(event.event);
+      const details = document.createElement("p");
+      const time = new Date(Number(event.happenedAt) * 1000);
+      const timeText = Number.isFinite(time.getTime())
+        ? time.toLocaleString("zh-CN", { hour12: false })
+        : String(event.happenedAt);
+      details.textContent = `${timeText}　事件 #${event.id}${event.ver == null ? "" : `　版本 ${event.ver}`}${event.operatorId ? `　操作人 ${event.operatorId}` : ""}`;
+      item.append(title, details);
+      timeline.appendChild(item);
+    }
+  }
+
   function setHeaderAvatar(fileId) {
     const image = $("brand-avatar");
     if (!fileId) {
@@ -585,23 +663,24 @@
   async function articleSearch(more) {
     if (!more) state.articleSearch.cursor = "";
     const text = more ? state.articleSearch.text : $("article-search-text").value.trim();
+    const tags = more ? state.articleSearch.tags : parseTags($("article-search-tags").value);
     const match = more ? state.articleSearch.match : $("article-search-match").value;
-    if (!text) {
-      setOutput("article-search-output", "请输入搜索关键词。", false);
+    if (!text && tags.length === 0) {
+      setOutput("article-search-output", "请输入搜索关键词或标签。", false);
       return;
     }
-    const params = {
-      text,
-      match,
-      limit: $("article-search-limit").value || 20,
-      cursor: more ? state.articleSearch.cursor : ""
-    };
     try {
-      const result = await api("GET", `/api/articles/search${queryString(params)}`, undefined, { purpose: "搜索已发布文章" });
+      const result = await api("GET", `/api/articles/search?${articleSearchQuery(
+        text,
+        match,
+        tags,
+        more ? state.articleSearch.cursor : "",
+        $("article-search-limit").value || 20
+      )}`, undefined, { purpose: "搜索已发布文章" });
       setOutput("article-search-output", responseView(result), result.ok);
       if (result.ok) {
-        state.articleSearch = { text, match, cursor: result.data.nextCursor || "" };
-        appendArticleCards("article-search-results", result.data.results);
+        state.articleSearch = { text, match, tags, cursor: result.data.nextCursor || "" };
+        appendArticleCards("article-search-results", result.data.items);
         $("article-search-more").hidden = !state.articleSearch.cursor;
       }
     } catch (error) { setOutput("article-search-output", error.message, false); }
@@ -619,7 +698,7 @@
         limit: $("author-limit").value || 20
       })}`, undefined, { purpose: `查看作者文章：${uid}` });
       setOutput(outputId, responseView(result), result.ok);
-      if (result.ok) appendArticleCards(resultsId, result.data.results);
+      if (result.ok) appendArticleCards(resultsId, result.data.items);
     } catch (error) { setOutput(outputId, error.message, false); }
   }
 
@@ -628,6 +707,8 @@
       setOutput("article-read-output", "请输入文章 Slug。", false);
       return;
     }
+    state.articleAssmt = { likeStatus: 0, starred: false };
+    updateAssmtButtons();
     try {
       const meta = await api("GET", `/api/articles/${encodeURIComponent(slug)}${queryString({ ver: version })}`, undefined, { purpose: `读取文章元数据：${slug}` });
       setOutput("article-read-output", responseView(meta), meta.ok);
@@ -640,6 +721,7 @@
       }
       $("read-slug").value = slug;
       $("read-version").value = String(meta.data.ver);
+      showAssetPreview("article-read-cover", meta.data.coverId, "文章封面");
       const content = await api("GET", `/api/articles/${encodeURIComponent(slug)}/content${queryString({ ver: meta.data.ver })}`, undefined, { purpose: `读取文章正文：${slug}（版本 ${meta.data.ver}）` });
       renderMarkdown(content.ok ? String(content.data ?? "") : JSON.stringify(responseView(content), null, 2), $("article-read-content"));
     } catch (error) {
@@ -655,7 +737,10 @@
       return;
     }
     try {
-      const result = await api("GET", `/api/articles/${encodeURIComponent(slug)}/versions${queryString({ limit: 20 })}`, undefined, { purpose: `读取已发布文章版本：${slug}` });
+      const result = await api("GET", `/api/articles/${encodeURIComponent(slug)}/versions${queryString({
+        cursor: $("read-version-cursor").value,
+        limit: 20
+      })}`, undefined, { purpose: `读取已发布文章版本：${slug}` });
       setOutput("article-read-output", responseView(result), result.ok);
     } catch (error) { setOutput("article-read-output", error.message, false); }
   }
@@ -697,9 +782,9 @@
       })}`, undefined, { auth: true, purpose: "读取我的文章列表" });
       setOutput("manage-list-output", responseView(result), result.ok);
       if (!result.ok) return;
-      appendArticleCards("manage-results", result.data.results);
+      appendArticleCards("manage-results", result.data.items);
       const cards = $("manage-results").querySelectorAll(".result-card");
-      result.data.results.forEach((article, index) => {
+      result.data.items.forEach((article, index) => {
         const card = cards[index];
         const id = document.createElement("p");
         id.textContent = `文章 ID：${article.id}　状态：${article.status}`;
@@ -710,6 +795,91 @@
         }));
       });
     } catch (error) { setOutput("manage-list-output", error.message, false); }
+  }
+
+  function captureOriginalArticle(aid, data) {
+    state.originalArticle = {
+      aid,
+      ver: Number(data.ver ?? data.currentVer),
+      desiredSlug: data.desiredSlug ?? "",
+      coverId: data.coverId ?? "",
+      tags: Array.isArray(data.tags) ? [...data.tags] : [],
+      title: data.title ?? "",
+      summary: data.summary ?? "",
+      content: undefined
+    };
+  }
+
+  async function ensureOriginalArticle(aid, ver) {
+    const requestedVer = ver === "" ? undefined : Number(ver);
+    const original = state.originalArticle;
+    if (!original || original.aid !== aid || (requestedVer !== undefined && original.ver !== requestedVer)) {
+      const meta = await api("GET", `/api/articles/manage/${encodeURIComponent(aid)}${queryString({ ver })}`, undefined, {
+        auth: true,
+        purpose: `读取原文章字段：${aid}`
+      });
+      if (!meta.ok) throw new Error(`读取原文章字段失败：HTTP ${meta.status}`);
+      captureOriginalArticle(aid, meta.data);
+    }
+    const currentContent = $("draft-content").value;
+    if (currentContent !== "" && state.originalArticle.content === undefined) {
+      const content = await api("GET", `/api/articles/manage/${encodeURIComponent(aid)}/content${queryString({
+        ver: state.originalArticle.ver
+      })}`, undefined, {
+        auth: true,
+        purpose: `读取原文章正文：${aid}`
+      });
+      if (!content.ok) throw new Error(`读取原文章正文失败：HTTP ${content.status}`);
+      state.originalArticle.content = String(content.data ?? "");
+    }
+    return state.originalArticle;
+  }
+
+  function buildArticleUpdateBody(original) {
+    const title = $("draft-title").value;
+    const summary = $("draft-summary").value;
+    const content = $("draft-content").value;
+    const coverId = $("draft-cover").value.trim();
+    const desiredSlug = $("draft-slug").value.trim();
+    const newTags = parseTags($("draft-new-tags").value);
+    const delTags = parseTags($("draft-del-tags").value);
+    const body = {
+      desiredSlug: undefined,
+      coverId: undefined,
+      newTags: undefined,
+      delTags: undefined,
+      title: undefined,
+      summary: undefined,
+      content: undefined
+    };
+
+    if (desiredSlug && desiredSlug !== original.desiredSlug) body.desiredSlug = desiredSlug;
+    if (coverId && coverId !== original.coverId) body.coverId = coverId;
+    if (title.trim() && title !== original.title) body.title = title;
+    if (summary !== "" && summary !== original.summary) body.summary = summary;
+    if (content !== "" && content !== original.content) body.content = content;
+
+    const additions = newTags.filter((tag) => !original.tags.includes(tag));
+    const deletions = delTags.filter((tag) => original.tags.includes(tag));
+    if (additions.length) body.newTags = additions;
+    if (deletions.length) body.delTags = deletions;
+    return body;
+  }
+
+  function applyOriginalArticleUpdate(body) {
+    const original = state.originalArticle;
+    if (!original) return;
+    if (body.desiredSlug !== undefined) original.desiredSlug = body.desiredSlug;
+    if (body.coverId !== undefined) original.coverId = body.coverId;
+    if (body.title !== undefined) original.title = body.title;
+    if (body.summary !== undefined) original.summary = body.summary;
+    if (body.content !== undefined) original.content = body.content;
+    if (body.newTags !== undefined) {
+      original.tags = [...new Set([...original.tags, ...body.newTags])];
+    }
+    if (body.delTags !== undefined) {
+      original.tags = original.tags.filter((tag) => !body.delTags.includes(tag));
+    }
   }
 
   async function manageDetail() {
@@ -723,6 +893,7 @@
       setOutput("manage-detail-output", responseView(result), result.ok);
       if (result.ok) {
         state.currentManageArticle = result.data;
+        captureOriginalArticle(aid, result.data);
         $("edit-version").value = result.data.ver ?? result.data.currentVer ?? "";
         $("draft-title").value = result.data.title || "";
         $("draft-summary").value = result.data.summary || "";
@@ -745,6 +916,9 @@
       setOutput("manage-detail-output", responseView(result), result.ok);
       if (result.ok) {
         $("draft-content").value = String(result.data ?? "");
+        if (state.originalArticle?.aid === aid && state.originalArticle.ver === Number(version)) {
+          state.originalArticle.content = $("draft-content").value;
+        }
         renderMarkdown($("draft-content").value, $("draft-preview"));
       }
     } catch (error) { setOutput("manage-detail-output", error.message, false); }
@@ -757,9 +931,107 @@
       return;
     }
     try {
-      const result = await api("GET", `/api/articles/manage/${encodeURIComponent(aid)}/versions${queryString({ limit: 20 })}`, undefined, { auth: true, purpose: `读取文章版本列表：${aid}` });
+      const result = await api("GET", `/api/articles/manage/${encodeURIComponent(aid)}/versions${queryString({ cursor: $("event-cursor").value, limit: 20 })}`, undefined, { auth: true, purpose: `读取文章版本列表：${aid}` });
       setOutput("manage-detail-output", responseView(result), result.ok);
     } catch (error) { setOutput("manage-detail-output", error.message, false); }
+  }
+
+  async function manageEvents(more) {
+    const aid = $("edit-aid").value.trim();
+    if (!aid) {
+      setOutput("article-interact-output", "请输入文章 ID。", false);
+      return;
+    }
+    const scope = $("event-scope").value;
+    const ver = $("event-ver").value;
+    if (!scope && ver === "") {
+      setOutput("article-interact-output", "scope 为空时必须填写版本号。", false);
+      return;
+    }
+    if (scope && ver !== "") {
+      setOutput("article-interact-output", "scope 与版本号不可同时填写。", false);
+      return;
+    }
+    const cursor = more ? state.eventCursor : $("event-cursor").value;
+    try {
+      const result = await api("GET", `/api/articles/manage/${encodeURIComponent(aid)}/events${queryString({
+        scope,
+        ver,
+        type: $("event-type").value,
+        cursor,
+        limit: $("event-limit").value || 20
+      })}`, undefined, { auth: true, purpose: `读取文章事件：${aid}` });
+      setOutput("article-interact-output", responseView(result), result.ok);
+      if (result.ok) {
+        renderEventTimeline(result.data.events, more);
+        state.eventCursor = result.data.nextCursor;
+        $("event-more").hidden = state.eventCursor == null;
+      }
+    } catch (error) { setOutput("article-interact-output", error.message, false); }
+  }
+
+  async function manageAssmts() {
+    const aid = $("edit-aid").value.trim();
+    if (!aid) {
+      setOutput("article-interact-output", "请输入文章 ID。", false);
+      return;
+    }
+    try {
+      const result = await api("GET", `/api/articles/manage/${encodeURIComponent(aid)}/assmts${queryString({
+        cursor: $("event-cursor").value,
+        limit: $("event-limit").value || 20
+      })}`, undefined, { auth: true, purpose: `读取文章评价：${aid}` });
+      setOutput("article-interact-output", responseView(result), result.ok);
+    } catch (error) { setOutput("article-interact-output", error.message, false); }
+  }
+
+  async function putArticleAssmt(target) {
+    const slug = $("read-slug").value.trim();
+    if (!slug) {
+      setOutput("article-read-output", "请先填写文章 Slug。", false);
+      return;
+    }
+    const previous = { ...state.articleAssmt };
+    if (target === "like") {
+      state.articleAssmt.likeStatus = state.articleAssmt.likeStatus === 1 ? 0 : 1;
+    } else if (target === "dislike") {
+      state.articleAssmt.likeStatus = state.articleAssmt.likeStatus === -1 ? 0 : -1;
+    } else if (target === "star") {
+      state.articleAssmt.starred = !state.articleAssmt.starred;
+    } else {
+      setOutput("article-read-output", "未识别的评价操作。", false);
+      return;
+    }
+    updateAssmtButtons();
+    const body = { ...state.articleAssmt };
+    try {
+      const result = await api("PUT", `/api/articles/${encodeURIComponent(slug)}/assmts`, body, { auth: true, purpose: `更新文章评价：${slug}` });
+      setOutput("article-read-output", responseView(result), result.ok);
+      if (!result.ok) {
+        state.articleAssmt = previous;
+        updateAssmtButtons();
+      }
+    } catch (error) {
+      state.articleAssmt = previous;
+      updateAssmtButtons();
+      setOutput("article-read-output", error.message, false);
+    }
+  }
+
+  async function getUserAssmts() {
+    const uid = $("assmt-user-id").value.trim();
+    if (!uid) {
+      setOutput("user-assmts-output", "请输入用户 ID。", false);
+      return;
+    }
+    try {
+      const result = await api("GET", `/api/articles/assmts${queryString({
+        uid,
+        cursor: $("assmt-user-cursor").value,
+        limit: $("assmt-user-limit").value || 20
+      })}`, undefined, { purpose: `读取用户文章评价：${uid}` });
+      setOutput("user-assmts-output", responseView(result), result.ok);
+    } catch (error) { setOutput("user-assmts-output", error.message, false); }
   }
 
   async function articleMutation(action, purpose, body) {
@@ -940,28 +1212,52 @@
         articleUpdate: responseView(update)
       }, update.ok);
       if (update.ok && state.currentManageArticle) state.currentManageArticle.coverId = coverId;
+      if (update.ok && state.originalArticle) state.originalArticle.coverId = coverId;
     } catch (error) { setOutput("draft-output", error.message, false); }
   }
 
   async function uploadBodyImage() {
-    const file = $("body-image-file").files[0];
-    if (!file) {
+    const files = Array.from($("body-image-file").files || []);
+    if (files.length === 0) {
       setOutput("draft-output", "请先选择正文图片。", false);
       return;
     }
     const aid = $("edit-aid").value.trim();
+    const uploads = [];
+    const failures = [];
     try {
-      const upload = await uploadImageAsset(file, "article", aid);
-      setOutput("draft-output", responseView(upload), upload.ok);
-      if (!upload.ok) return;
-      const imageId = upload.data.prvwId || upload.data.id;
-      addBodyImagePreview(imageId);
+      for (const file of files) {
+        const upload = await uploadImageAsset(file, "article", aid);
+        if (!upload.ok) {
+          failures.push({ filename: file.name, status: upload.status, result: upload.data });
+          continue;
+        }
+        const imageId = upload.data.prvwId || upload.data.id;
+        uploads.push({ file: file.name, imageId, upload });
+        addBodyImagePreview(imageId);
+      }
+      const snippets = uploads.map(({ imageId }) => `![图片](/api/files/${imageId})`);
+      if (snippets.length) {
+        const field = $("draft-content");
+        const current = field.value;
+        const separator = current.length === 0 ? "" : (current.endsWith("\n") ? "\n" : "\n\n");
+        field.value = `${current}${separator}${snippets.join("\n\n")}`;
+        renderMarkdown(field.value, $("draft-preview"));
+      }
       setOutput("draft-output", {
-        upload: responseView(upload),
-        markdown: `![图片](/api/files/${imageId})`,
-        selectedImageId: imageId,
-        message: "图片预览已显示在下方；点击图片语句可复制到剪贴板，再粘贴到正文中。"
-      }, true);
+        uploadedCount: uploads.length,
+        failedCount: failures.length,
+        uploaded: uploads.map(({ file, imageId, upload }) => ({
+          file,
+          imageId,
+          response: responseView(upload)
+        })),
+        failures,
+        markdown: snippets,
+        message: snippets.length
+          ? "图片已依次上传，并已将 Markdown 图片语句追加到文章末尾；预览卡片可单击复制。"
+          : "没有图片上传成功。"
+      }, failures.length === 0);
     } catch (error) { setOutput("draft-output", error.message, false); }
   }
 
@@ -1014,7 +1310,7 @@
       if (result.ok) {
         $("register-email").value = body.email;
         $("login-email").value = body.email;
-        $("retrieve-email").value = body.email;
+        $("reset-email").value = body.email;
         await loadCaptcha();
       }
     } catch (error) { setOutput("captcha-output", error.message, false); }
@@ -1070,14 +1366,14 @@
     } catch (error) { setOutput("auth-output", error.message, false); }
   }
 
-  async function retrievePassword() {
+  async function resetPassword() {
     const body = {
-      email: $("retrieve-email").value.trim(),
-      verifyCode: $("retrieve-code").value.trim(),
-      newPwd: $("retrieve-password").value
+      email: $("reset-email").value.trim(),
+      verifyCode: $("reset-code").value.trim(),
+      newPwd: $("reset-password").value
     };
     try {
-      const result = await api("POST", "/api/auth/retrieve-pwd", body, { purpose: "找回账户密码" });
+      const result = await api("POST", "/api/auth/reset-pwd", body, { purpose: "找回账户密码" });
       setOutput("account-action-output", responseView(result), result.ok);
     } catch (error) { setOutput("account-action-output", error.message, false); }
   }
@@ -1123,10 +1419,12 @@
     if (action === "create-article") {
       const body = {};
       if ($("create-slug").value.trim()) body.desiredSlug = $("create-slug").value.trim();
+      const tags = parseTags($("create-tags").value);
+      if (tags.length) body.tags = tags;
       try {
         const result = await api("POST", "/api/articles/manage", body, { auth: true, purpose: "创建文章" });
         setOutput("create-output", responseView(result), result.ok);
-        if (result.ok && result.data.id) $("edit-aid").value = result.data.id;
+        if (result.ok && typeof result.data === "string") $("edit-aid").value = result.data;
       } catch (error) { setOutput("create-output", error.message, false); }
       return;
     }
@@ -1138,6 +1436,11 @@
     if (action === "manage-detail") return manageDetail();
     if (action === "manage-content") return manageContent();
     if (action === "manage-versions") return manageVersions();
+    if (action === "manage-events") return manageEvents(false);
+    if (action === "event-more") return manageEvents(true);
+    if (action === "manage-assmts") return manageAssmts();
+    if (action === "put-article-assmt") return putArticleAssmt(button.dataset.assmt);
+    if (action === "user-assmts") return getUserAssmts();
     if (action === "submit-article") return articleMutation("submit", "提交文章发布");
     if (action === "toggle-visibility") return articleMutation("visibility", "更新文章可见性");
     if (action === "trash-article") return articleMutation("trash", "将文章移入回收站");
@@ -1155,13 +1458,15 @@
         body.content = $("draft-content").value;
         if ($("draft-summary").value !== "") body.summary = $("draft-summary").value;
       } else {
-        if ($("draft-title").value.trim()) body.title = $("draft-title").value;
-        if ($("draft-summary").value !== "") body.summary = $("draft-summary").value;
-        if ($("draft-content").value !== "") body.content = $("draft-content").value;
-        if ($("draft-cover").value.trim()) body.coverId = $("draft-cover").value.trim();
-        if ($("draft-slug").value.trim()) body.desiredSlug = $("draft-slug").value.trim();
-        if (!Object.keys(body).length) {
-          setOutput("draft-output", "至少填写一个需要更新的字段。", false);
+        try {
+          const original = await ensureOriginalArticle(aid, $("edit-version").value);
+          Object.assign(body, buildArticleUpdateBody(original));
+        } catch (error) {
+          setOutput("draft-output", error.message, false);
+          return;
+        }
+        if (!Object.values(body).some((value) => value !== undefined)) {
+          setOutput("draft-output", "没有字段发生变化。", false);
           return;
         }
       }
@@ -1170,6 +1475,7 @@
           ? await api("POST", `/api/articles/manage/${encodeURIComponent(aid)}/draft`, body, { auth: true, purpose: "新建文章草稿" })
           : await api("PATCH", `/api/articles/manage/${encodeURIComponent(aid)}${queryString({ ver: $("edit-version").value })}`, body, { auth: true, purpose: "更新文章草稿" });
         setOutput("draft-output", responseView(result), result.ok);
+        if (!creating && result.ok) applyOriginalArticleUpdate(body);
       } catch (error) { setOutput("draft-output", error.message, false); }
       return;
     }
@@ -1242,7 +1548,7 @@
     }
     if (action === "refresh-token") return refreshTokens();
     if (action === "logout") return logout();
-    if (action === "retrieve-password") return retrievePassword();
+    if (action === "reset-password") return resetPassword();
     if (action === "unregister") return unregister();
     if (action === "export-logs") {
       const blob = new Blob([JSON.stringify(state.logs, null, 2)], { type: "application/json" });
@@ -1281,6 +1587,7 @@
   });
 
   setTokens(state.accessToken, state.refreshToken);
+  updateAssmtButtons();
   $("login-password").disabled = $("login-method").value !== "pwd";
   $("login-code").disabled = $("login-method").value !== "code";
   $("unregister-password").disabled = $("unregister-method").value !== "pwd";

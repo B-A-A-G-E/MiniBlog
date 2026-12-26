@@ -72,7 +72,7 @@ export function searchUser(conn: Conn, query: UserSearchQuery): UserLimitResp {
         ? rt[rt.length - 1]!.id
         : null;
     
-    return { results: items, nextCursor };
+    return { items, nextCursor };
 }
 
 export function updateProfile(conn: Conn, id: UserId, body: ProfilePatch) {

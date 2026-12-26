@@ -5,14 +5,14 @@ import type { Conn } from "@/db/index.js";
 import { users } from "@/db/schema.js";
 import { hashText } from "@/common/utils/crypto.js";
 
-import type { RetrievePwdBody } from "@Blog/shared/auth/schema.js";
+import type { ResetPwdBody } from "@Blog/shared/auth/schema.js";
 import { UserNotExistsError } from "#/users/error.js";
 import { deleteRTByUid } from "../repo.js";
 
 import { verifyCode } from "./verify.js";
 
-export async function retrievePwd(conn: Conn, body: RetrievePwdBody) {
-    verifyCode(conn, body.email, "retrieve", body.verifyCode);
+export async function resetPwd(conn: Conn, body: ResetPwdBody) {
+    verifyCode(conn, body.email, "reset", body.verifyCode);
     
     const pwdHash = await hashText(body.newPwd)
 

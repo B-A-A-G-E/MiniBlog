@@ -6,7 +6,9 @@ import {
 
 import {
     articleIdSchema, userIdSchema, fileIdSchema,
-    countSchema, timestampSchema, cursorQuerySchema
+    countSchema, timestampSchema, cursorQuerySchema,
+    numCursorQuerySchema,
+    likeStatusSchema
 } from "../../schema.js";
 import {
     articleStatusSchema, articleSlugSchema, articleEventSchema,
@@ -32,12 +34,18 @@ export const articleEventQuerySchema = z.object({
     scope: z.enum(["all", "entity", "vers"]).optional(),
     ver: verQuerySchema.optional(),
     type: z.enum([ ...ARTICLE_EVENTS, "all" ]).default("all"),
-    ...cursorQuerySchema.shape
+    ...numCursorQuerySchema.shape
 }).check(ctx => {
     if (ctx.value.scope != null && ctx.value.ver != null) {
         ctx.issues.push({
             code: "custom",
             message: "不可同时指定范围和版本",
+            input: ctx.value
+        });
+    } else if (ctx.value.scope === undefined && ctx.value.ver === undefined) {
+        ctx.issues.push({
+            code: "custom",
+            message: "必须指定范围和版本中的一项",
             input: ctx.value
         });
     }
@@ -103,23 +111,37 @@ export type ArticleResp = z.infer<typeof articleRespSchema>;
 export const articleVersRespSchema = z.object({
     entity: articleMetaSchema,
     vers: z.array(articleVerMetaSchema),
-    hasNext: z.boolean()
+    nextCursor: timestampSchema.nullable()
 });
 export type ArticleVersResp = z.infer<typeof articleVersRespSchema>;
 
 export const articleLimitRespSchema = z.object({
-    results: z.array(articleRespSchema),
+    items: z.array(articleRespSchema),
     nextCursor: articleIdSchema.nullable()
 });
 export type ArticleLimitResp = z.infer<typeof articleLimitRespSchema>;
 
 export const articleEventsRespSchema = z.object({
     events: z.array(z.object({
+        id: z.int(),
         ver: articleVerSchema.nullable(),
-        operatorId: userIdSchema, // 单作者似乎不需要
+        operatorId: userIdSchema.nullable(), // 单作者似乎不需要
         event: articleEventSchema,
         happenedAt: timestampSchema
     })),
     nextCursor: timestampSchema.nullable()
 });
 export type ArticleEventsResp = z.infer<typeof articleEventsRespSchema>;
+
+// 评价
+
+export const articleAssmtsRespSchema = z.object({
+    items: z.array(z.object({
+        userId: userIdSchema,
+        likeStatus: likeStatusSchema,
+        starred: z.boolean(),
+        updatedAt: timestampSchema
+    })),
+    nextCursor: timestampSchema.nullable()
+});
+export type ArticleAssmtsResp = z.infer<typeof articleAssmtsRespSchema>;

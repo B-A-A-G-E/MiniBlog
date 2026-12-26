@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>MiniBlog · 博客</title>
-  <link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="app.css?v=20261226b">
 </head>
 <body>
   <header class="topbar">
@@ -46,7 +46,8 @@
           <section class="panel">
             <h2>搜索文章</h2>
             <div class="form-grid">
-              <label class="wide">关键词<input id="article-search-text" placeholder="输入标题、摘要或 slug"></label>
+              <label class="wide">关键词（可选）<input id="article-search-text" placeholder="输入标题、摘要或 slug"></label>
+              <label class="wide">标签（可选，逗号分隔；全部匹配）<input id="article-search-tags" placeholder="例如：前端,教程"></label>
               <label>匹配字段<select id="article-search-match"><option value="title">标题</option><option value="summary">摘要</option><option value="slug">Slug</option></select></label>
               <label>每页数量<input id="article-search-limit" type="number" min="1" max="100" value="20"></label>
             </div>
@@ -66,10 +67,29 @@
         </div>
         <section class="panel article-reader">
           <div class="panel-heading"><h2>阅读文章</h2><span class="muted">通过 slug 查看文章正文</span></div>
-          <div class="inline-form"><label>文章 Slug<input id="read-slug" placeholder="文章 slug"></label><label>版本（可选）<input id="read-version" type="number" min="0" placeholder="最新版本"></label><div class="actions"><button class="button" data-action="read-article">打开</button><button class="button button-outline" data-action="read-versions">查看版本</button></div></div>
+          <div class="inline-form"><label>文章 Slug<input id="read-slug" placeholder="文章 slug"></label><label>版本（可选）<input id="read-version" type="number" min="0" placeholder="最新版本"></label><label>版本游标（可选）<input id="read-version-cursor" type="number" min="0"></label><div class="actions"><button class="button" data-action="read-article">打开</button><button class="button button-outline" data-action="read-versions">查看版本</button></div></div>
+          <div class="evaluation-box">
+            <h3>更新文章评价</h3>
+            <div class="assmt-buttons">
+              <button class="button button-outline assmt-button" data-action="put-article-assmt" data-assmt="like" aria-label="喜欢" title="喜欢">👍 <span>喜欢</span></button>
+              <button class="button button-outline assmt-button" data-action="put-article-assmt" data-assmt="dislike" aria-label="不喜欢" title="不喜欢">👎 <span>不喜欢</span></button>
+              <button class="button button-outline assmt-button" data-action="put-article-assmt" data-assmt="star" aria-label="收藏" title="收藏">⭐ <span>收藏</span></button>
+            </div>
+          </div>
           <div id="article-read-meta" class="article-meta"></div>
+          <div id="article-read-cover" class="article-cover-preview"></div>
           <article id="article-read-content" class="markdown-body">选择一篇文章开始阅读。</article>
           <pre id="article-read-output" class="output">尚无请求</pre>
+        </section>
+        <section class="panel">
+          <h2>按用户查看文章评价</h2>
+          <div class="form-grid">
+            <label>用户 ID<input id="assmt-user-id" placeholder="UUIDv7"></label>
+            <label>时间游标（可选）<input id="assmt-user-cursor" type="number" min="0"></label>
+            <label>每页数量<input id="assmt-user-limit" type="number" min="1" max="100" value="20"></label>
+          </div>
+          <div class="actions"><button class="button" data-action="user-assmts">查看评价</button></div>
+          <pre id="user-assmts-output" class="output">尚无请求</pre>
         </section>
       </section>
 
@@ -91,6 +111,7 @@
           <section class="panel">
             <h2>创建文章</h2>
             <label>期望 Slug（可选）<input id="create-slug" maxlength="100"></label>
+            <label>标签（逗号分隔）<input id="create-tags" placeholder="前端,教程"></label>
             <div class="actions"><button class="button" data-action="create-article">创建文章</button></div>
             <pre id="create-output" class="output">尚无请求</pre>
           </section>
@@ -102,6 +123,8 @@
               <button class="button button-outline" data-action="manage-detail">读取详情</button>
               <button class="button button-outline" data-action="manage-content">读取正文</button>
               <button class="button button-outline" data-action="manage-versions">读取版本</button>
+              <button class="button button-outline" data-action="manage-events">读取事件</button>
+              <button class="button button-outline" data-action="manage-assmts">读取评价</button>
               <button class="button button-outline" data-action="submit-article">提交发布</button>
               <button class="button button-outline" data-action="toggle-visibility">切换可见性</button>
               <button class="button button-danger" data-action="trash-article">移入回收站</button>
@@ -116,10 +139,10 @@
           <div class="form-grid">
             <label>标题<input id="draft-title" maxlength="200" value="无标题"></label>
             <label>摘要<input id="draft-summary" maxlength="200"></label>
-            <label class="wide">正文（Markdown）<textarea id="draft-content" rows="8" placeholder="支持标题、列表、引用、代码块和图片等 Markdown"></textarea></label>
+            <label class="wide">正文（Markdown）<textarea id="draft-content" rows="8" maxlength="100000" placeholder="支持标题、列表、引用、代码块和图片等 Markdown"></textarea></label>
             <div class="wide editor-upload">
               <label for="body-image-file">正文图片</label>
-              <div class="upload-row"><input id="body-image-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="button button-outline" data-action="upload-body-image">上传正文图片</button></div>
+              <div class="upload-row"><input id="body-image-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple><button class="button button-outline" data-action="upload-body-image">上传正文图片</button></div>
               <div id="body-image-previews" class="uploaded-images"></div>
             </div>
             <div class="wide markdown-preview-wrap"><strong>正文预览</strong><article id="draft-preview" class="markdown-body">Markdown 预览会显示在这里。</article></div>
@@ -129,10 +152,26 @@
               <div class="upload-row"><input id="cover-image-file" type="file" accept="image/jpeg,image/png,image/webp"><button class="button button-outline" data-action="upload-article-cover">上传并应用封面</button></div>
               <div id="draft-cover-preview" class="cover-preview"></div>
             </div>
+            <label>新增标签（逗号分隔）<input id="draft-new-tags" placeholder="教程,前端"></label>
+            <label>删除标签（逗号分隔）<input id="draft-del-tags" placeholder="旧标签"></label>
             <label>期望 Slug（更新用）<input id="draft-slug" maxlength="100"></label>
           </div>
           <div class="actions"><button class="button" data-action="create-draft">新建草稿</button><button class="button button-outline" data-action="update-draft">更新草稿</button></div>
           <pre id="draft-output" class="output">尚无请求</pre>
+        </section>
+        <section class="panel">
+          <h2>文章事件与评价</h2>
+          <div class="form-grid">
+            <label>事件范围<select id="event-scope"><option value="">按版本查询</option><option value="all">全部事件</option><option value="entity">实体事件</option><option value="vers">所有版本事件</option></select></label>
+            <label>版本号（scope 为空时必填）<input id="event-ver" type="number" min="0"></label>
+            <label>事件类型<select id="event-type"><option value="all">全部</option><option value="created">创建</option><option value="updated">更新</option><option value="submitted">提交</option><option value="rejected">拒绝</option><option value="published">发布</option><option value="trashed">回收</option><option value="restored">恢复</option><option value="archived">归档</option><option value="hidden">隐藏</option><option value="shown">显示</option></select></label>
+            <label>时间游标（可选）<input id="event-cursor" type="number" min="0"></label>
+            <label>每页数量<input id="event-limit" type="number" min="1" max="100" value="20"></label>
+          </div>
+          <div class="actions"><button class="button button-outline" data-action="manage-events">读取事件</button><button class="button button-outline" data-action="manage-assmts">读取评价</button></div>
+          <div id="event-timeline" class="event-timeline" aria-label="文章事件时间线"></div>
+          <div class="actions"><button id="event-more" class="button button-outline" data-action="event-more" hidden>加载更早事件</button></div>
+          <pre id="article-interact-output" class="output">尚无请求</pre>
         </section>
       </section>
 
@@ -218,7 +257,7 @@
             <label>验证码 ID<input id="captcha-id"></label>
             <label>验证码内容<input id="captcha-input" autocomplete="off"></label>
             <label>邮箱<input id="auth-email" type="email" autocomplete="email"></label>
-            <label>发送用途<select id="code-purpose"><option value="register">注册</option><option value="login">登录</option><option value="retrieve">找回密码</option><option value="unregister">注销</option></select></label>
+            <label>发送用途<select id="code-purpose"><option value="register">注册</option><option value="login">登录</option><option value="reset">找回密码</option><option value="unregister">注销</option></select></label>
             <div class="actions"><button class="button" data-action="send-code">发送邮箱验证码</button></div>
             <pre id="captcha-output" class="output">加载验证码中…</pre>
           </section>
@@ -250,10 +289,10 @@
           </section>
           <section class="panel">
             <h2>找回密码 / 注销账户</h2>
-            <label>找回邮箱<input id="retrieve-email" type="email"></label>
-            <label>邮箱验证码<input id="retrieve-code" maxlength="6"></label>
-            <label>新密码<input id="retrieve-password" type="password" minlength="8" maxlength="30"></label>
-            <div class="actions"><button class="button button-outline" data-action="retrieve-password">重设密码</button></div>
+            <label>找回邮箱<input id="reset-email" type="email"></label>
+            <label>邮箱验证码<input id="reset-code" maxlength="6"></label>
+            <label>新密码<input id="reset-password" type="password" minlength="8" maxlength="30"></label>
+            <div class="actions"><button class="button button-outline" data-action="reset-password">重设密码</button></div>
             <hr>
             <label>注销验证方式<select id="unregister-method"><option value="pwd">密码</option><option value="code">邮箱验证码</option></select></label>
             <label>密码<input id="unregister-password" type="password"></label>
@@ -270,6 +309,6 @@
       </section>
     </main>
   </div>
-  <script src="app.js" defer></script>
+  <script src="app.js?v=20261226b" defer></script>
 </body>
 </html>

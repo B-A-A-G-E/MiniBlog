@@ -8,6 +8,8 @@ import { db } from "@/db/index.js";
 import { articles, articleVers, files, verifyCodes, refreshTokens } from "@/db/schema.js";
 import { STORAGE_ARTICLES, STORAGE_UPLOADS_DIR, STORAGE_TMP } from "@/common/constant.js";
 
+import { getTimeInSec } from "@/common/utils/timestamp.js";
+
 const TMP_MAX_AGE_SEC = 3600; // tmp 目录文件保留 1 小时
 
 /** 安全删除磁盘文件，失败不抛错（文件可能已被删/移动） */
@@ -25,7 +27,7 @@ async function safeUnlinkAll(paths: string[]): Promise<void> {
  * 由 scheduler 每日执行，也可手动调用。
  */
 export async function cleanupExpiredData(log: { info: (msg: string, obj?: unknown) => void }): Promise<void> {
-    const now = Math.floor(Date.now() / 1000);
+    const now = getTimeInSec();
 
     // 1. 过期草稿：先收集正文文件路径，删 DB 行（CASCADE 不删磁盘），再删文件
     const expiredDrafts = db

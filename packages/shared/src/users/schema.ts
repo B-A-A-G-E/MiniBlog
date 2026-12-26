@@ -29,7 +29,7 @@ export const userSearchQuerySchema = z.object({
 export type UserSearchQuery = z.infer<typeof userSearchQuerySchema>;
 
 export const userLimitRespSchema = z.object({
-    results: z.array(publicProfileRespSchema),
+    items: z.array(publicProfileRespSchema),
     nextCursor: userIdSchema.nullable()
 });
 export type UserLimitResp = z.infer<typeof userLimitRespSchema>;

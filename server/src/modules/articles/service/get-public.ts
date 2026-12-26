@@ -14,13 +14,10 @@ import type {
 
 import { type Conn } from "@/db/index.js";
 import { articles, articleTags, articleVers } from "@/db/schema.js";
-import { getArticleContentPath } from "../repo.js";
+import { articleVisible, verVisible, getArticleContentPath } from "../repo.js";
 
 import { ArticleNotExistsError, ArticleVerNotExistsError } from "../error.js";
-import type { OffsetQuery } from "@Blog/shared/schema.js";
-
-const articleVisible = inArray(articles.status, ["normal", "archived"]);
-const verVisible = eq(articleVers.status, "published");
+import type { NumCursorQuery } from "@Blog/shared/schema.js";
 
 function getPublicMetaBySlug(conn: Conn, slug: ArticleSlug): PublicArticleMeta | null {
     return conn.transaction(tx => {
@@ -76,14 +73,15 @@ function getPublicMetaBySlug(conn: Conn, slug: ArticleSlug): PublicArticleMeta |
 
 function getPublicVerMeta(conn: Conn, aid: ArticleId, ver: ArticleVer): PublicArticleVerMeta | null {
     const meta = conn.select({
-        articleId: articleVers.articleId,
-        ver: articleVers.ver,
-        
-        title: articleVers.title,
-        summary: articleVers.summary,
+            articleId: articleVers.articleId,
+            ver: articleVers.ver,
+            
+            title: articleVers.title,
+            summary: articleVers.summary,
 
-        publishedAt: articleVers.publishedAt
-        }).from(articleVers)
+            publishedAt: articleVers.publishedAt
+        })
+        .from(articleVers)
         .innerJoin(articles, eq(articles.id, articleVers.articleId))
         .where(and(
             articleVisible,
@@ -121,38 +119,45 @@ export function getPublicArticleMeta(conn: Conn, slug: ArticleSlug, ver?: Articl
     });
 }
 
-export function getPublicArticleVers(conn: Conn, slug: ArticleSlug, query: OffsetQuery): PublicArticleVersResp {
+export function getPublicArticleVers(conn: Conn, slug: ArticleSlug, query: NumCursorQuery): PublicArticleVersResp {
     return conn.transaction(tx => {
-        const emeta = getPublicMetaBySlug(tx, slug);
-        if (!emeta) throw new ArticleNotExistsError();
-
-        const vers: PublicArticleVerMeta[] = [];
-
-        const verCount = tx
-            .select({ count: max(articleVers.ver) })
-            .from(articleVers)
-            .where(eq(articleVers.articleId, emeta.id))
-        .get();
-        if (!verCount || !verCount.count) return { entity: emeta, vers: [], hasNext: false };
-
-        const offset = Math.min(query.offset ?? verCount.count, verCount.count);
-        const before = Math.max(offset - query.limit, 0);
-
-        for (let i = offset; i > before; i--) {
-            const ver = getPublicVerMeta(tx, emeta.id, i);
-            if (ver) vers.push(ver);
-        }
-
-        return {
-            entity: emeta,
-            vers,
-            hasNext: before > 0
-        };
-    });
+            const emeta = getPublicMetaBySlug(tx, slug);
+            if (!emeta) throw new ArticleNotExistsError();
+    
+            const vers: PublicArticleVerMeta[] = [];
+    
+            const list = tx
+                .select({ ver: articleVers.ver })
+                .from(articleVers)
+                .where(and(
+                    eq(articleVers.articleId, emeta.id),
+                    query.cursor ? lte(articleVers.createdAt, query.cursor) : undefined
+                ))
+                .orderBy(desc(articleVers.publishedAt))
+                .limit(query.limit + 1)
+            .all();
+    
+            for (const i of list) {
+                const ver = getPublicVerMeta(tx, emeta.id, i.ver);
+                if (ver) vers.push(ver);
+            }
+    
+            const hasNext = vers.length > query.limit;
+            const items = hasNext ? vers.slice(0, query.limit) : vers;
+            const nextCursor = hasNext && items.length > 0
+                ? vers[vers.length - 1]!.publishedAt
+                : null;
+    
+            return {
+                entity: emeta,
+                vers: items,
+                nextCursor
+            };
+        });
 }
 
 export async function getPublicArticleContent(conn: Conn, slug: ArticleSlug, ver: ArticleVer): Promise<string> {
-    const basis = conn.transaction(tx => {
+    const { aid, filePath } = conn.transaction(tx => {
         const aid = tx.select({ id: articles.id })
             .from(articles)
             .where(and(
@@ -161,7 +166,7 @@ export async function getPublicArticleContent(conn: Conn, slug: ArticleSlug, ver
             ))
         .get();
         if (!aid) throw new ArticleNotExistsError();
-        const fp = getArticleContentPath(tx, and(eq(articleVers.articleId, aid.id), eq(articleVers.ver, ver))!);
+        const fp = getArticleContentPath(tx, and(eq(articleVers.articleId, aid.id), eq(articleVers.ver, ver), verVisible)!);
         if (!fp) throw new ArticleVerNotExistsError();
         return {
             aid: aid.id,
@@ -169,7 +174,7 @@ export async function getPublicArticleContent(conn: Conn, slug: ArticleSlug, ver
         };
     });
     
-    return await readFile(path.join(STORAGE_ARTICLES, basis.aid, basis.filePath), { encoding: "utf-8" });
+    return await readFile(path.join(STORAGE_ARTICLES, aid, filePath), { encoding: "utf-8" });
 }
 
 export function getPublicArticlesByAuthor(conn: Conn, query: ArticleQuery): PublicArticleLimitResp {
@@ -199,7 +204,7 @@ export function getPublicArticlesByAuthor(conn: Conn, query: ArticleQuery): Publ
             ? results[results.length - 1]!.id
             : null;
         
-        return { results, nextCursor };
+        return { items, nextCursor };
     });
 }
 
@@ -252,6 +257,6 @@ export function searchPublicArticles(conn: Conn, query: ArticleSearchQuery): Pub
             ? results[results.length - 1]!.id
             : null;
         
-        return { results: items, nextCursor };
+        return { items, nextCursor };
     });
 }

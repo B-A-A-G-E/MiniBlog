@@ -10,6 +10,8 @@ import type { CommentId } from "@Blog/shared/comments/schema.js";
 
 import { FileNotExistsError } from "../error.js";
 
+import { getTimeInSec } from "@/common/utils/timestamp.js";
+
 export function getFileById(conn: Conn, id: FileId): typeof files.$inferSelect {
     const file = conn.select().from(files).where(eq(files.id, id)).get();
     if (!file) throw new FileNotExistsError();
@@ -23,7 +25,7 @@ export function getFilesByAid(conn: Conn, id: ArticleId): FileResp {
         .where(and(
             eq(files.articleId, id),
             eq(files.isPrvw, false),
-            or(isNull(files.expiresAt), gt(files.expiresAt, Math.floor(new Date().getTime() / 1000)))
+            or(isNull(files.expiresAt), gt(files.expiresAt, getTimeInSec()))
         ))
     .all();
 }
@@ -35,7 +37,7 @@ export function getFilesByCid(conn: Conn, id: CommentId): FileResp {
         .where(and(
             eq(files.commentId, id),
             eq(files.isPrvw, false),
-            or(isNull(files.expiresAt), gt(files.expiresAt, Math.floor(new Date().getTime() / 1000)))
+            or(isNull(files.expiresAt), gt(files.expiresAt, getTimeInSec()))
         ))
     .all();
 }

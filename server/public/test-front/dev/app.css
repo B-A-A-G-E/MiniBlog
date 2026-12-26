@@ -56,7 +56,7 @@ textarea { resize: vertical; }
 .button-danger:hover { color: #fff; background: var(--danger); border-color: var(--danger); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 12px; }
 .actions.wrap { margin-top: 12px; }
-.inline-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(130px, .4fr) auto; gap: 12px; align-items: end; }
+.inline-form { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(130px, .4fr) minmax(130px, .4fr) auto; gap: 12px; align-items: end; }
 .inline-form .button { margin-bottom: 12px; }
 .output { max-height: 260px; overflow: auto; margin: 14px 0 0; padding: 11px 13px; border: 1px solid #dce8f1; border-radius: 8px; background: #f6fafe; color: #38536b; font: 12px/1.55 Consolas, "Courier New", monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
 .markdown-body { min-height: 130px; max-height: 620px; overflow: auto; margin: 14px 0; padding: 18px; border: 1px solid #e0ebf3; border-radius: 8px; background: #fbfdff; color: #203d56; line-height: 1.8; overflow-wrap: anywhere; }
@@ -75,6 +75,19 @@ textarea { resize: vertical; }
 .markdown-preview-wrap { margin-top: 2px; padding: 12px; border: 1px solid #e0ebf3; border-radius: 8px; background: #f9fcff; }
 .markdown-preview-wrap > strong { color: #4f6b83; font-size: 12px; }
 .markdown-preview-wrap .markdown-body { max-height: 480px; margin-bottom: 0; }
+.evaluation-box { margin: 14px 0; padding: 14px; border: 1px solid #dce8f1; border-radius: 8px; background: #f9fcff; }
+.evaluation-box h3 { margin: 0 0 10px; color: #204867; font-size: 14px; }
+.assmt-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.assmt-button { min-width: 90px; }
+.assmt-button.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.article-cover-preview { margin: 14px 0; }
+.article-cover-preview img { display: block; width: 100%; max-height: 320px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #f7fbfe; }
+.event-timeline { position: relative; display: grid; gap: 10px; margin: 14px 0; padding-left: 22px; }
+.event-timeline::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 7px; width: 2px; background: #bfd7ea; }
+.event-item { position: relative; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fbfdff; }
+.event-item::before { content: ""; position: absolute; top: 15px; left: -20px; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: var(--blue); box-shadow: 0 0 0 1px #92bad7; }
+.event-item strong { display: block; color: #204867; }
+.event-item p { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
 .editor-upload, .cover-upload { padding: 12px; border: 1px solid #dce8f1; border-radius: 8px; background: #fbfdff; }
 .editor-upload > label, .cover-upload > label { margin-bottom: 7px; }
 .upload-row { display: flex; align-items: end; gap: 9px; }

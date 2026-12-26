@@ -16,11 +16,13 @@ import type {
 } from "@blog/shared/articles/schemas/index.js";
 import type { UserId } from "@blog/shared/users/schema.js";
 
-import { ArticleNotExistsError } from "../error.js";
+import { ArticleNotExistsError, RequireAuthorError } from "../error.js";
 import { FileNotExistsError } from "#/files/error.js";
 
 import { addTags } from "./tag.js";
 import { recordArticleEvent } from "./audit.js";
+import { getTimeInSec } from "@/common/utils/timestamp.js";
+import { verifyExistsAndAuthor } from "./verify.js";
 
 export function createArticle(conn: Conn, body: CreateArticleBody, uid: UserId): ArticleId {
     return conn.transaction(tx => {
@@ -47,17 +49,9 @@ export async function createDraft(conn: Conn, aid: ArticleId, body: CreateDraftB
     let basis = null;
     try {
         basis = conn.transaction(tx => {
-            const id = conn
-                .select({ id: articles.id })
-                .from(articles)
-                .where(and(
-                    eq(articles.authorId, uid),
-                    eq(articles.id, aid)
-                ))
-            .get();
-            if (!id) throw new ArticleNotExistsError();
+            const art = verifyExistsAndAuthor(tx, aid, uid, { editCount: articles.editCount });
 
-            const ver = conn
+            const ver = tx
                 .select({ ver: max(articleVers.ver) })
                 .from(articleVers)
                 .where(eq(articleVers.articleId, aid))
@@ -66,20 +60,25 @@ export async function createDraft(conn: Conn, aid: ArticleId, body: CreateDraftB
             const newVer = ver && ver.ver ? ver.ver + 1 : 1;
             const relPath = `v${newVer}.${ARTICLE_FILE_EXTENSION}`;
 
-            conn.insert(articleVers)
+            tx.insert(articleVers)
                 .values({
-                    articleId: id.id,
+                    articleId: art.id,
                     ver: newVer,
                     status: "draft",
                     title: body.title,
                     summary: body.summary,
                     filePath: relPath,
-                    expiresAt: Math.floor(new Date().getTime() / 1000) + DRAFT_LIVING_TIME
+                    expiresAt: getTimeInSec() + DRAFT_LIVING_TIME
                 })
+            .run();
+
+            tx.update(articles)
+                .set({ editCount: art.editCount + 1 })
+                .where(eq(articles.id, aid))
             .run();
             
             return {
-                aid: id.id,
+                aid: art.id,
                 ver: newVer,
                 relPath
             };

@@ -6,9 +6,11 @@ import { refreshTokens } from "@/db/schema.js";
 import type { Conn } from "@/db/index.js";
 import type { UserId } from "@Blog/shared/users/schema.js";
 
+import { getTimeInSec } from "@/common/utils/timestamp.js";
+
 
 export function insertRefreshToken(conn: Conn, jti: string, uid: UserId) {
-    const now = Math.floor(new Date().getTime() / 1000);
+    const now = getTimeInSec();
 
     return conn.insert(refreshTokens).values({
         jti: jti,

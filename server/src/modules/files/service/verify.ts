@@ -28,5 +28,5 @@ export function verifyFileUsable(conn: Conn, id: FileId, purpose: FilePurpose, a
     if (f.purpose !== purpose || f.aid !== (aid ?? null) || f.cid !== (cid ?? null))
         throw new AppError(filesCode.FILE_PURPOSE_MISMATCH, "设定的文件用途与实际不符", 422);
     if (f.prvwId)
-        throw new AppError(filesCode.PRVW_ONLY, "应使用预览图", 422);
+        throw new AppError(filesCode.REQUIRE_PRVW, "应使用预览图", 422);
 }

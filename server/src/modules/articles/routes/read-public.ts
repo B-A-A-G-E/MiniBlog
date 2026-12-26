@@ -11,16 +11,19 @@ import {
     publicArticleRespSchema,
     publicArticleVersRespSchema,
 
-    publicArticleLimitRespSchema
+    publicArticleLimitRespSchema,
+
+    userArticleAssmtsQuerySchema, userArticleAssmtsRespSchema
 } from "@Blog/shared/articles/schemas/index.js";
-import { cursorQuerySchema } from "@Blog/shared/schema.js";
+import { cursorQuerySchema, numCursorQuerySchema } from "@Blog/shared/schema.js";
 
 import {
     getPublicArticleMeta,
     getPublicArticleVers,
     getPublicArticleContent,
     getPublicArticlesByAuthor,
-    searchPublicArticles
+    searchPublicArticles,
+    getAssmtsByUid
 } from "../service/index.js";
 
 const publicRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -41,7 +44,7 @@ const publicRoutes: FastifyPluginAsyncZod = async (app) => {
         config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
         schema: {
             params: slugParamSchema,
-            querystring: cursorQuerySchema,
+            querystring: numCursorQuerySchema,
             response: {
                 200: publicArticleVersRespSchema
             }
@@ -85,6 +88,18 @@ const publicRoutes: FastifyPluginAsyncZod = async (app) => {
         }
     }, async (req) => {
         return searchPublicArticles(app.db, req.query);
+    });
+
+    app.get("/assmts", {
+        config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+        schema: {
+            querystring: userArticleAssmtsQuerySchema,
+            response: {
+                200: userArticleAssmtsRespSchema
+            }
+        }
+    }, async (req) => {
+        return getAssmtsByUid(app.db, req.query);
     });
 };
 

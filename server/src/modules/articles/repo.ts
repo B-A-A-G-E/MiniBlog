@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, inArray, and, gt } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
 import type {
@@ -7,6 +7,9 @@ import type {
 
 import type { Conn } from "@/db/index.js";
 import { articles, articleVers } from "@/db/schema.js";
+
+export const articleVisible = and(inArray(articles.status, ["normal", "archived"]), gt(articles.currentVer, 0));
+export const verVisible = eq(articleVers.status, "published");
 
 type ArticleData = typeof articles.$inferSelect;
 

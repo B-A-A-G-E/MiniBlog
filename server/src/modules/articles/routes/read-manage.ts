@@ -12,9 +12,11 @@ import {
 
     articleEventQuerySchema,
     articleEventsRespSchema,
-    articleLimitRespSchema
+    articleLimitRespSchema,
+
+    articleAssmtsRespSchema
 } from "@Blog/shared/articles/schemas/index.js";
-import { cursorQuerySchema } from "@Blog/shared/schema.js";
+import { cursorQuerySchema, numCursorQuerySchema,  } from "@Blog/shared/schema.js";
 
 import {
     getArticleMeta,
@@ -22,7 +24,8 @@ import {
     getArticleContent,
     getArticlesByStatus,
 
-    getArticleEvents
+    getArticleEvents,
+    getArticleAssmts
 } from "../service/index.js";
 
 const manageReadRoutes: FastifyPluginAsyncZod = async (app) => {
@@ -45,7 +48,7 @@ const manageReadRoutes: FastifyPluginAsyncZod = async (app) => {
         config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
         schema: {
             params: articleIdParamSchema,
-            querystring: cursorQuerySchema,
+            querystring: numCursorQuerySchema,
             response: {
                 200: articleVersRespSchema
             }
@@ -92,8 +95,22 @@ const manageReadRoutes: FastifyPluginAsyncZod = async (app) => {
             }
         }
     }, async (req) => {
-        return getArticleEvents(app.db, req.params.aid, req.query);
-    })
+        return getArticleEvents(app.db, req.params.aid, req.query, req.user!.id);
+    });
+
+    app.get("/manage/:aid/assmts", {
+        preHandler: app.authenticate,
+        config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+        schema: {
+            params: articleIdParamSchema,
+            querystring: numCursorQuerySchema,
+            response: {
+                200: articleAssmtsRespSchema
+            }
+        }
+    }, async (req) => {
+        return getArticleAssmts(app.db, req.params.aid, req.query, req.user!.id);
+    });
 };
 
 export default manageReadRoutes;

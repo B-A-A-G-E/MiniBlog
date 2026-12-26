@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import * as t from "drizzle-orm/sqlite-core";
-import { createSelectSchema, createInsertSchema, createUpdateSchema } from "drizzle-zod";
 
 import { SEND_CODE_PURPOSES } from "@Blog/shared/auth/constant.js";
 import { MAX_NICKNAME_LEN, MAX_SIGNATURE_LEN, MIN_NICKNAME_LEN, USER_ROLES } from "@Blog/shared/users/constant.js";
@@ -12,17 +11,10 @@ import {
     MAX_SLUG_LEN, MAX_SUMMARY_LEN, MAX_TAG_LEN, MAX_TITLE_LEN,
     MIN_SLUG_LEN, MIN_TAG_LEN, MIN_TITLE_LEN
 } from "@Blog/shared/articles/constant.js";
-import type { ArticleStatus, ArticleId, ArticleEvent, ArticleVerStatus } from "@Blog/shared/articles/schema.js";
+import type { ArticleStatus, ArticleId, ArticleEvent, ArticleVerStatus } from "@Blog/shared/articles/schemas/index.js";
 import { COMMENT_STATUSES } from "@Blog/shared/comments/constant.js";
 import type { CommentId } from "@Blog/shared/comments/schema.js";
-
-function createTableSchema(table: t.SQLiteTable) {
-    return {
-        ss: createSelectSchema(table),
-        is: createInsertSchema(table),
-        us: createUpdateSchema(table)
-    };
-}
+import type { LikeStatus } from "@Blog/shared/schema.js";
 
 export const users = t.sqliteTable("users", {
     id: t.text().primaryKey().notNull(),
@@ -44,11 +36,6 @@ export const users = t.sqliteTable("users", {
     t.uniqueIndex("idx_users_email_alive").on(table.email).where(sql`${table.deletedAt} IS NULL`),
     t.uniqueIndex("idx_users_nickname_alive").on(table.nickname).where(sql`${table.deletedAt} IS NULL`)
 ]);
-export const {
-    ss: userSelectSchema,
-    is: userInsertSchema,
-    us: userUpdateSchema
-} = createTableSchema(users);
 
 export const articles = t.sqliteTable("articles", {
     id: t.text().$type<ArticleId>().primaryKey().notNull(),
@@ -86,11 +73,6 @@ export const articles = t.sqliteTable("articles", {
     t.index("idx_articles_expires").on(table.expiresAt).where(sql`${table.expiresAt} IS NOT NULL`),
     t.index("idx_articles_desired_slug").on(table.desiredSlug)
 ]);
-export const {
-    ss: articleSelectSchema,
-    is: articleInsertSchema,
-    us: articleUpdateSchema
-} = createTableSchema(articles);
 
 export const articleVers = t.sqliteTable("article_vers", {
     articleId: t.text().$type<ArticleId>().notNull(),
@@ -116,11 +98,6 @@ export const articleVers = t.sqliteTable("article_vers", {
     }).onDelete("cascade"),
     t.index("idx_article_vers_expires").on(table.expiresAt).where(sql`${table.expiresAt} IS NOT NULL`)
 ]);
-export const {
-    ss: articleVerSelectSchema,
-    is: articleVerInsertSchema,
-    us: articleVerUpdateSchema
-} = createTableSchema(articleVers);
 
 export const articleTags = t.sqliteTable("article_tags", {
     articleId: t.text().$type<ArticleId>().notNull(),
@@ -133,11 +110,6 @@ export const articleTags = t.sqliteTable("article_tags", {
         foreignColumns: [articles.id]
     }).onDelete("cascade")
 ]);
-export const {
-    ss: articleTagSelectSchema,
-    is: articleTagInsertSchema,
-    us: articleTagUpdateSchema
-} = createTableSchema(articleTags);
 
 export const articleEvents = t.sqliteTable("article_events", {
     id: t.integer().primaryKey({ autoIncrement: true }),
@@ -160,23 +132,18 @@ export const articleEvents = t.sqliteTable("article_events", {
     }),
     t.index("idx_article_events_article").on(table.articleId, table.id)
 ]);
-export const {
-    ss: articleEventSelectSchema,
-    is: articleEventInsertSchema,
-    us: articleEventUpdateSchema
-} = createTableSchema(articleEvents);
 
 export const userArticleAssmts = t.sqliteTable("user_article_assmts", {
     userId: t.text().$type<UserId>().notNull(),
     articleId: t.text().$type<ArticleId>().notNull(),
 
-    likeStatus: t.integer().notNull().default(0),
-    stared: t.integer({ mode: "boolean" }).notNull().default(false),
+    likeStatus: t.integer().$type<LikeStatus>().notNull().default(0),
+    starred: t.integer({ mode: "boolean" }).notNull().default(false),
 
     updatedAt: t.integer().notNull().default(sql`(unixepoch())`)
 }, (table) => [
     t.check("check_user_article_assmts_like_status", sql`${table.likeStatus} IN (0, 1, -1)`),
-    t.check("check_user_article_assmts_stared", sql`${table.stared} IN (0, 1)`),
+    t.check("check_user_article_assmts_starred", sql`${table.starred} IN (0, 1)`),
     t.primaryKey({ columns: [table.userId, table.articleId] }),
     t.foreignKey({
         columns: [table.userId],
@@ -187,11 +154,6 @@ export const userArticleAssmts = t.sqliteTable("user_article_assmts", {
         foreignColumns: [articles.id]
     }).onDelete("cascade")
 ]);
-export const {
-    ss: userArticleAssmtsSelectSchema,
-    is: userArticleAssmtsInsertSchema,
-    us: userArticleAssmtsUpdateSchema
-} = createTableSchema(userArticleAssmts);
 
 export const files = t.sqliteTable("files", {
     id: t.text().$type<FileId>().primaryKey().notNull(),
@@ -238,11 +200,6 @@ export const files = t.sqliteTable("files", {
     t.index("idx_files_expires").on(table.expiresAt).where(sql`${table.expiresAt} IS NOT NULL`),
     t.index("idx_files_prvw").on(table.prvwId).where(sql`${table.prvwId} IS NOT NULL`),
 ]);
-export const {
-    ss: fileSelectSchema,
-    is: fileInsertSchema,
-    us: fileUpdateSchema
-} = createTableSchema(files);
 
 export const comments = t.sqliteTable("comments", {
     id: t.text().$type<CommentId>().primaryKey().notNull(),
@@ -271,16 +228,11 @@ export const comments = t.sqliteTable("comments", {
     }).onDelete("cascade"),
     t.index("idx_comments_article_time").on(table.articleId, sql`${table.createdAt} DESC`)
 ]);
-export const {
-    ss: commentSelectSchema,
-    is: commentInsertSchema,
-    us: commentUpdateSchema
-} = createTableSchema(comments);
 
 export const userCommentAssmts = t.sqliteTable("user_comment_assmts", {
     userId: t.text().$type<UserId>().notNull(),
     commentId: t.text().$type<CommentId | null>().notNull(),
-    likeStatus: t.integer().notNull().default(0),
+    likeStatus: t.integer().$type<LikeStatus>().notNull().default(0),
     updatedAt: t.integer().notNull().default(sql`(unixepoch())`)
 }, (table) => [
     t.check("check_user_comment_assmts_like_status", sql`${table.likeStatus} IN (0, 1, -1)`),
@@ -294,11 +246,6 @@ export const userCommentAssmts = t.sqliteTable("user_comment_assmts", {
         foreignColumns: [comments.id]
     }).onDelete("cascade")
 ]);
-export const {
-    ss: userCommentAssmtsSelectSchema,
-    is: userCommentAssmtsInsertSchema,
-    us: userCommentAssmtsUpdateSchema
-} = createTableSchema(userCommentAssmts);
 
 export const verifyCodes = t.sqliteTable("verify_codes", {
     email: t.text().notNull(),
@@ -312,11 +259,6 @@ export const verifyCodes = t.sqliteTable("verify_codes", {
     t.check("check_verify_codes_purpose", sql`${table.purpose} IN (${sql.join(SEND_CODE_PURPOSES.map(s => sql.raw(`'${s}'`)), sql`, `)})`),
     t.primaryKey({ columns: [table.email, table.purpose] })
 ]);
-export const {
-    ss: verifyCodeSelectSchema,
-    is: verifyCodeInsertSchema,
-    us: verifyCodeUpdateSchema
-} = createTableSchema(verifyCodes);
 
 export const refreshTokens = t.sqliteTable("refresh_tokens", {
     jti: t.text().primaryKey().notNull(),
@@ -334,8 +276,3 @@ export const refreshTokens = t.sqliteTable("refresh_tokens", {
     t.index("idx_rt_user").on(table.userId),
     t.index("idx_rt_expires").on(table.expiresAt)
 ]);
-export const {
-    ss: refreshTokenSelectSchema,
-    is: refreshTokenInsertSchema,
-    us: refreshTokenUpdateSchema
-} = createTableSchema(refreshTokens);

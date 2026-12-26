@@ -9,6 +9,7 @@ import { deleteRTByUid } from "../repo.js";
 import { UserNotExistsError } from "#/users/error.js";
 
 import { verifyByCode, verifyByPwd } from "./verify.js";
+import { getTimeInSec } from "@/common/utils/timestamp.js";
 
 export async function unregister(conn: Conn, uid: UserId, body: UnregBody) {
     // 验证
@@ -19,9 +20,8 @@ export async function unregister(conn: Conn, uid: UserId, body: UnregBody) {
     else if (body.method === "pwd") await verifyByPwd(conn, { email: email.email, pwd: body.pwd });
 
     conn.transaction(tx => {
-        const now = Math.floor(new Date().getTime() / 1000);
         tx.update(users)
-            .set({ deletedAt: now })
+            .set({ deletedAt: getTimeInSec() })
             .where(eq(users.id, uid))
         .run();
         

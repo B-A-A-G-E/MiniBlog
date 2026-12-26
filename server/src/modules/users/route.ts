@@ -29,7 +29,7 @@ const usersRoutes: FastifyPluginAsyncZod = async (app) => {
     });
 
     app.get("/:uid", {
-        config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+        config: { rateLimit: { max: 200, timeWindow: "1 minute" } },
         schema: {
             params: z.object({ uid: userIdSchema }),
             response: {

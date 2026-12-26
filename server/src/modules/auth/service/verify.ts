@@ -9,6 +9,8 @@ import { verifyText } from "@/common/utils/crypto.js";
 import { users, verifyCodes } from "@/db/schema.js";
 import type { Conn } from "@/db/index.js";
 
+import { getTimeInSec } from "@/common/utils/timestamp.js";
+
 class AccountPwdInvalidError extends UnauthorizedError {
     constructor(message = "账户或密码错误") {
         super(authCode.ACCOUNT_PWD_INVALID, message);
@@ -26,7 +28,7 @@ export function verifyCode(conn: Conn, email: string, purpose: SendCodePurpose, 
         ))
     .get();
     
-    const now = Math.floor(new Date().getTime() / 1000);
+    const now = getTimeInSec();
     if (!vc) throw new NotFoundError(authCode.VERIFY_CODE_NOT_FOUND, "请先获取验证码");
     if (vc.expiresAt < now) throw new AppError(authCode.VERIFY_CODE_EXPIRED, "验证码已过期", 400);
     if (vc.attempts >= VERIFY_CODE_ATTEMPTS) throw new AppError(authCode.VERIFY_CODE_ATTEMPT_OVER, "尝试次数过多");
