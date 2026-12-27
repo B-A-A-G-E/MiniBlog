@@ -19,7 +19,7 @@ CREATE TABLE articles (
     id TEXT PRIMARY KEY NOT NULL,
     author_id TEXT NOT NULL,
     slug TEXT CHECK (slug IS NULL OR LENGTH(slug) BETWEEN 1 AND 100),
-    desired_slug TEXT CHECK (LENGTH(desired_slug) BETWEEN 1 AND 100) -- check in service
+    desired_slug TEXT CHECK (LENGTH(desired_slug) BETWEEN 1 AND 100), -- check in service
 
     cover_id TEXT,
 
@@ -59,11 +59,11 @@ CREATE TABLE article_vers (
 
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     published_at INTEGER,
-    expires_at INTEGER, -- the expiring time of a draft
+    --expires_at INTEGER, -- the expiring time of a draft
 
     PRIMARY KEY (article_id, ver),
     FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
-    -- FOREIGN KEY (cover_id) REFERENCES files(id) ON DELETE SET NULL
+    --FOREIGN KEY (cover_id) REFERENCES files(id) ON DELETE SET NULL
 );
 
 CREATE TABLE article_tags (
@@ -89,7 +89,7 @@ CREATE TABLE article_events (
 
 CREATE INDEX idx_article_events_article ON article_events(article_id, id);
 
--- CREATE TABLE user_browser_histories -- record articles that have been read
+--CREATE TABLE user_browser_histories -- record articles that have been read
 
 CREATE TABLE user_article_assmts (
     user_id TEXT NOT NULL,

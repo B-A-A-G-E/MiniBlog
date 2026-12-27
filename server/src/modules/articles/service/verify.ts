@@ -1,8 +1,9 @@
-import { eq, SQL } from "drizzle-orm";
+import { eq, and, SQL } from "drizzle-orm";
 import type { SQLiteColumn } from "drizzle-orm/sqlite-core";
 
 import type { Conn } from "@/db/index.js";
 import { articles } from "@/db/schema.js";
+import { articleVisible } from "../repo.js";
 
 import type { ArticleId } from "@Blog/shared/articles/schemas/index.js";
 import type { UserId } from "@Blog/shared/users/schema.js";
@@ -21,7 +22,10 @@ export function verifyExistsAndAuthor
             authorId: articles.authorId
         })
         .from(articles)
-        .where(eq(articles.id, aid))
+        .where(and(
+            articleVisible(),
+            eq(articles.id, aid)
+        ))
     .get();
 
     if (!art) throw new ArticleNotExistsError();

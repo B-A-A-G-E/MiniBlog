@@ -18,7 +18,7 @@ import type { UserId } from "@Blog/shared/users/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { articleEvents, articles, articleTags, articleVers } from "@/db/schema.js";
-import { getArticleContentPath } from "../repo.js";
+import { articleVisible, getArticleContentPath } from "../repo.js";
 
 import { ArticleNotExistsError, ArticleVerNotExistsError, RequireAuthorError } from "../error.js";
 import { verifyExistsAndAuthor } from "./verify.js";
@@ -92,6 +92,7 @@ function getVerMeta(conn: Conn, aid: ArticleId, uid: UserId, ver?: ArticleVer): 
         .from(articleVers)
         .innerJoin(articles, eq(articleVers.articleId, articles.id))
         .where(and(
+            articleVisible(),
             eq(articleVers.articleId, aid),
             eq(articles.authorId, uid),
             ver ? eq(articleVers.ver, ver) : undefined
@@ -184,6 +185,7 @@ export function getArticlesByStatus(conn: Conn, query: ArticleManageQuery, uid: 
                 query.cursor ? lte(articles.id, query.cursor) : undefined
             ))
             .where(and(
+                articleVisible(),
                 eq(articles.authorId, uid),
                 query.estatus ? eq(articles.status, query.estatus) : undefined,
                 query.vstatus ? eq(articleVers.status, query.vstatus) : undefined,
@@ -226,6 +228,7 @@ export function getArticleEvents(conn: Conn, aid: ArticleId, query: ArticleEvent
             .from(articleEvents)
             .innerJoin(articles, eq(articleEvents.articleId, articles.id))
             .where(and(
+                articleVisible(),
                 eq(articleEvents.articleId, aid),
                 eq(articles.authorId, uid),
 

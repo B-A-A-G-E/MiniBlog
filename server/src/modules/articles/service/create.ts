@@ -1,8 +1,8 @@
 import { randomUUIDv7 } from "node:crypto";
 
-import { unlink, writeFile, mkdir, access, constants } from "node:fs/promises";
+import { unlink, writeFile, mkdir } from "node:fs/promises";
 import path from "node:path";
-import { STORAGE_ARTICLES, ARTICLE_FILE_EXTENSION, DRAFT_LIVING_TIME } from "@/common/constant.js";
+import { STORAGE_ARTICLES, ARTICLE_FILE_EXTENSION } from "@/common/constant.js";
 
 import { eq, and, max } from "drizzle-orm";
 import { articles, articleVers } from "@/db/schema.js";
@@ -67,7 +67,7 @@ export async function createDraft(conn: Conn, aid: ArticleId, body: CreateDraftB
                     title: body.title,
                     summary: body.summary,
                     filePath: relPath,
-                    expiresAt: getTimeInSec() + DRAFT_LIVING_TIME
+                    //expiresAt: getTimeInSec() + DRAFT_LIVING_TIME
                 })
             .run();
 

@@ -1,9 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 
 import type { FileId, FilePurpose } from "@Blog/shared/files/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { files } from "@/db/schema.js";
+import { fileVisible } from "../repo.js";
 
 import { filesCode } from "@Blog/shared/errors/code.js";
 import { AppError } from "@/common/error.js";
@@ -20,7 +21,10 @@ export function verifyFileUsable(conn: Conn, id: FileId, purpose: FilePurpose, a
             cid: files.commentId
         })
         .from(files)
-        .where(eq(files.id, id))
+        .where(and(
+            fileVisible(),
+            eq(files.id, id)
+        ))
     .get();
     
     if (!f) throw new FileNotExistsError();

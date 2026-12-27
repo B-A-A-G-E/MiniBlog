@@ -87,7 +87,7 @@ const manageWriteRoutes: FastifyPluginAsyncZod = async (app) => {
         config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
         schema: {
             params: articleIdParamSchema,
-            querystring: z.object({ force: z.stringbool() })
+            querystring: z.object({ force: z.stringbool().default(false) })
         }
     }, async (req) => {
         setArticleTrashed(app.db, req.params.aid, true, req.query.force, req.user!.id);

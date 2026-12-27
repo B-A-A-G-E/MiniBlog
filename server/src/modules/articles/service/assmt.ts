@@ -3,7 +3,7 @@ import { eq, lte, and, desc } from "drizzle-orm";
 import type { Conn } from "@/db/index.js";
 import { articles, userArticleAssmts } from "@/db/schema.js";
 import { SqliteError } from "better-sqlite3";
-import { articleVisible } from "../repo.js";
+import { publicArticleVisible } from "../repo.js";
 
 import type {
     ArticleId,
@@ -117,7 +117,7 @@ export function updateArticleAssmt(conn: Conn, slug: ArticleSlug, body: ArticleA
                 .select({ id: articles.id })
                 .from(articles)
                 .where(and(
-                    articleVisible,
+                    publicArticleVisible,
                     eq(articles.slug, slug)
                 ))
             .get();

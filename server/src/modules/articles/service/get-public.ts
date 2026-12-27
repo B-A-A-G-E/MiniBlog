@@ -16,7 +16,7 @@ import type { NumCursorQuery } from "@Blog/shared/schema.js";
 import { type Conn } from "@/db/index.js";
 import { articles, articleTags, articleVers } from "@/db/schema.js";
 import { buildLikeSql, escapeLikePattern } from "@/db/query.js";
-import { articleVisible, verVisible, getArticleContentPath } from "../repo.js";
+import { publicArticleVisible, publicVerVisible, getArticleContentPath } from "../repo.js";
 
 import { ArticleNotExistsError, ArticleVerNotExistsError } from "../error.js";
 
@@ -39,7 +39,7 @@ function getPublicMetaBySlug(conn: Conn, slug: ArticleSlug): PublicArticleMeta |
                 commentCount: articles.commentCount
             }).from(articles)
             .where(and(
-                articleVisible,
+                publicArticleVisible,
                 isNotNull(articles.slug),
                 eq(articles.slug, slug)))
         .get();
@@ -85,8 +85,8 @@ function getPublicVerMeta(conn: Conn, aid: ArticleId, ver: ArticleVer): PublicAr
         .from(articleVers)
         .innerJoin(articles, eq(articles.id, articleVers.articleId))
         .where(and(
-            articleVisible,
-            verVisible,
+            publicArticleVisible,
+            publicVerVisible,
             isNotNull(articleVers.publishedAt),
             eq(articleVers.articleId, aid),
             eq(articleVers.ver, ver)
@@ -162,12 +162,12 @@ export async function getPublicArticleContent(conn: Conn, slug: ArticleSlug, ver
         const aid = tx.select({ id: articles.id })
             .from(articles)
             .where(and(
-                articleVisible,
+                publicArticleVisible,
                 eq(articles.slug, slug)
             ))
         .get();
         if (!aid) throw new ArticleNotExistsError();
-        const fp = getArticleContentPath(tx, and(eq(articleVers.articleId, aid.id), eq(articleVers.ver, ver), verVisible)!);
+        const fp = getArticleContentPath(tx, and(eq(articleVers.articleId, aid.id), eq(articleVers.ver, ver), publicVerVisible)!);
         if (!fp) throw new ArticleVerNotExistsError();
         return {
             aid: aid.id,
@@ -183,7 +183,7 @@ export function getPublicArticlesByAuthor(conn: Conn, query: ArticleQuery): Publ
         const slugs = tx.select({ slug: articles.slug })
         .from(articles)
         .where(and(
-            articleVisible,
+            publicArticleVisible,
             eq(articles.authorId, query.uid),
             query.cursor ? lte(articles.id, query.cursor) : undefined
         ))
@@ -214,7 +214,7 @@ export function searchPublicArticles(conn: Conn, query: ArticleSearchQuery): Pub
     return conn.transaction(tx => {
         const pattern = `%${escapeLikePattern(query.text)}%`;
 
-        const cond = [articleVisible];
+        const cond = [publicArticleVisible];
         if (query.match === "slug") cond.push(buildLikeSql(articles.slug, pattern));
         else if (query.match === "title") cond.push(buildLikeSql(articleVers.title, pattern));
         else if (query.match === "summary") cond.push(buildLikeSql(articleVers.summary, pattern));
