@@ -63,7 +63,6 @@ const manageWriteRoutes: FastifyPluginAsyncZod = async (app) => {
         config: { rateLimit: { max: 20, timeWindow: "1 minute" } },
         schema: {
             params: articleIdParamSchema,
-            querystring: optionalArticleVerQuerySchema,
             body: updateArticleBodySchema
         }
     }, async (req) => {
@@ -87,10 +86,11 @@ const manageWriteRoutes: FastifyPluginAsyncZod = async (app) => {
         preHandler: app.authenticate,
         config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
         schema: {
-            params: articleIdParamSchema
+            params: articleIdParamSchema,
+            querystring: z.object({ force: z.stringbool() })
         }
     }, async (req) => {
-        setArticleTrashed(app.db, req.params.aid, true, req.user!.id);
+        setArticleTrashed(app.db, req.params.aid, true, req.query.force, req.user!.id);
         return { ok: true };
     });
 
@@ -101,7 +101,7 @@ const manageWriteRoutes: FastifyPluginAsyncZod = async (app) => {
             params: articleIdParamSchema
         }
     }, async (req) => {
-        setArticleTrashed(app.db, req.params.aid, false, req.user!.id);
+        setArticleTrashed(app.db, req.params.aid, false, false, req.user!.id);
         return { ok: true };
     });
 };

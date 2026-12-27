@@ -194,7 +194,7 @@ export const files = t.sqliteTable("files", {
     t.foreignKey({
         columns: [table.prvwId],
         foreignColumns: [table.id]
-    }).onDelete("set null"),
+    }).onDelete("cascade"),
     t.index("idx_files_uploader").on(table.uploaderId),
     t.index("idx_files_article").on(table.articleId),
     t.index("idx_files_expires").on(table.expiresAt).where(sql`${table.expiresAt} IS NOT NULL`),
@@ -210,7 +210,7 @@ export const comments = t.sqliteTable("comments", {
     content: t.text().notNull(),
     likes: t.integer().notNull().default(0),
     dislikes: t.integer().notNull().default(0),
-    status: t.text().notNull().default("visible"),
+    status: t.text().notNull().default("normal"),
     createdAt: t.integer().notNull().default(sql`(unixepoch())`)
 }, (table) => [
     t.check("check_comments_status", sql`${table.status} IN (${sql.join(COMMENT_STATUSES.map(s => sql.raw(`'${s}'`)), sql`, `)})`),

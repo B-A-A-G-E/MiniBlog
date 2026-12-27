@@ -61,7 +61,7 @@ POST /manage/:aid/submit # 提交审核（直接发布）
 POST /manage/:aid/draft #  新建草稿
 PATCH /manage/:aid # 更新草稿
 PATCH /manage/:aid/vis # 更新文章可见性
-DELETE /manage/:aid # 文章实体放回收站
+DELETE /manage/:aid?force= # 文章实体放回收站或直接删除（force=true）
 POST /manage/:aid/restore # 恢复文章
 PUT /:slug/assmts # 更新文章评价
 ```

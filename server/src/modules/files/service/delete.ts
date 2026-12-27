@@ -9,6 +9,8 @@ import { files } from "@/db/schema.js";
 import { ForbiddenError } from "@/common/error.js";
 import { FileNotExistsError } from "../error.js";
 
+import { getTimeInSec } from "@/common/utils/timestamp.js";
+
 export function deleteFileById(conn: Conn, id: FileId, uploaderId: UserId) {
     conn.transaction(tx => {
         const f = tx
@@ -24,13 +26,17 @@ export function deleteFileById(conn: Conn, id: FileId, uploaderId: UserId) {
         if (!f) throw new FileNotExistsError();
         if (f.uploaderId !== uploaderId) throw new ForbiddenError();
 
+        const now = getTimeInSec();
+
         if (f.isPrvw) {
-            tx.delete(files)
+            tx.update(files)
+                .set({ expiresAt: now })
                 .where(eq(files.prvwId, id))
             .run();
-        } // 若是预览图，删除原图
+        } // 原图一并删除
         
-        tx.delete(files)
+        tx.update(files)
+            .set({ expiresAt: now })
             .where(or(
                 eq(files.id, id),
                 f.prvwId ? eq(files.id, f.prvwId) : undefined

@@ -16,14 +16,15 @@ import { verifyFileUsable } from "#/files/service/index.js";
 
 import { NicknameRegdError } from "#/auth/error.js";
 import { UserNotExistsError } from "./error.js";
+import { buildLikeSql, escapeLikePattern } from "@/db/query.js";
 
-const userSelectPubFileds = {
+const userSelectPubFields = {
     id: users.id, nickname: users.nickname, signature: users.signature,
     avatarId: users.avatarId, createdAt: users.createdAt,
 };
 
 export function getPublicProfile(conn: Conn, id: UserId): PublicProfileResp {
-    const user = conn.select(userSelectPubFileds)
+    const user = conn.select(userSelectPubFields)
         .from(users)
         .where(and(
             eq(users.id, id),
@@ -37,7 +38,7 @@ export function getPublicProfile(conn: Conn, id: UserId): PublicProfileResp {
 
 export function getSelfProfile(conn: Conn, id: UserId): SelfProfileResp {
     const user = conn.select({
-        ...userSelectPubFileds,
+        ...userSelectPubFields,
         email: users.email,
         role: users.role
     })
@@ -53,13 +54,13 @@ export function getSelfProfile(conn: Conn, id: UserId): SelfProfileResp {
 }
 
 export function searchUser(conn: Conn, query: UserSearchQuery): UserLimitResp {
-    const pattern = `%${query.text}%`
+    const pattern = `%${escapeLikePattern(query.text)}%`
 
-    const rt = conn.select(userSelectPubFileds)
+    const rt = conn.select(userSelectPubFields)
         .from(users)
         .where(and(
             isNull(users.deletedAt),
-            like(users.nickname, pattern),
+            buildLikeSql(users.nickname, pattern),
             query.cursor ? lte(users.id, query.cursor) : undefined
         ))
         .orderBy(desc(users.id))

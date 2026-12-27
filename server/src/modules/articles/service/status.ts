@@ -9,8 +9,6 @@ import type {
 } from "@blog/shared/articles/schemas/index.js";
 import type { UserId } from "@blog/shared/users/schema.js";
 
-import { ArticleNotExistsError } from "../error.js";
-
 import { recordArticleEvent } from "./audit.js";
 import { getTimeInSec } from "@/common/utils/timestamp.js";
 import { verifyExistsAndAuthor } from "./verify.js";
@@ -31,14 +29,14 @@ export function changeArticleVisible(conn: Conn, aid: ArticleId, vis: boolean, u
     });
 }
 
-export function setArticleTrashed(conn: Conn, aid: ArticleId, trashed: boolean, uid: UserId) {
+export function setArticleTrashed(conn: Conn, aid: ArticleId, trashed: boolean, force: boolean, uid: UserId) {
     conn.transaction(tx => {
         verifyExistsAndAuthor(tx, aid, uid, {});
 
         tx.update(articles)
             .set({
                 status: trashed ? "trashed" : "normal", // 归档文章不可删除
-                expiresAt: trashed ?  getTimeInSec() + TRASHED_ARTICLE_LIVING_TIME : null
+                expiresAt: trashed ? (force ? getTimeInSec() : getTimeInSec() + TRASHED_ARTICLE_LIVING_TIME) : null
             })
             .where(and(
                 eq(articles.id, aid),

@@ -175,7 +175,6 @@ export async function uploadSingleFile(conn: Conn, uploaderId: UserId, file: Mul
                 if (err.message.includes("files.article_id")) throw new ArticleNotExistsError();
             }
         }
-        console.log(err);
         throw err;
     }
 }

@@ -241,7 +241,7 @@ export function getArticleEvents(conn: Conn, aid: ArticleId, query: ArticleEvent
                 ? undefined
                 : eq(articleEvents.event, query.type),
                 
-                query.cursor ? lte(articleEvents.happenedAt, query.cursor) : undefined
+                query.cursor ? lte(articleEvents.id, query.cursor) : undefined
             ))
             .orderBy(desc(articleEvents.id))
             .limit(query.limit + 1)

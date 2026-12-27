@@ -132,14 +132,6 @@ export function updateArticleAssmt(conn: Conn, slug: ArticleSlug, body: ArticleA
                 updatedAt: getTimeInSec() // 更新用
             };
 
-            tx.insert(userArticleAssmts)
-                .values(value)
-                .onConflictDoUpdate({
-                    target: [userArticleAssmts.userId, userArticleAssmts.articleId],
-                    set: value
-                })
-            .run();
-
             const delta = calcAssmtDelta(
                 tx.select({
                         likeStatus: userArticleAssmts.likeStatus,
@@ -161,6 +153,14 @@ export function updateArticleAssmt(conn: Conn, slug: ArticleSlug, body: ArticleA
                     starCount: delta.starCount
                 })
                 .where(eq(articles.id, art.id))
+            .run();
+
+            tx.insert(userArticleAssmts)
+                .values(value)
+                .onConflictDoUpdate({
+                    target: [userArticleAssmts.userId, userArticleAssmts.articleId],
+                    set: value
+                })
             .run();
         });
     } catch (err) {

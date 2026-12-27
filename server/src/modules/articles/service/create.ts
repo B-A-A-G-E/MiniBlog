@@ -16,7 +16,6 @@ import type {
 } from "@blog/shared/articles/schemas/index.js";
 import type { UserId } from "@blog/shared/users/schema.js";
 
-import { ArticleNotExistsError, RequireAuthorError } from "../error.js";
 import { FileNotExistsError } from "#/files/error.js";
 
 import { addTags } from "./tag.js";
@@ -86,8 +85,7 @@ export async function createDraft(conn: Conn, aid: ArticleId, body: CreateDraftB
         
         const dir = path.join(STORAGE_ARTICLES, aid);
         absPath = path.join(dir, basis.relPath);
-        await access(dir, constants.F_OK | constants.W_OK)
-            .catch(() => mkdir(dir));
+        await mkdir(dir, { recursive: true });
         await writeFile(absPath, body.content);
 
 

@@ -16,7 +16,7 @@ import {
 
     articleAssmtsRespSchema
 } from "@Blog/shared/articles/schemas/index.js";
-import { cursorQuerySchema, numCursorQuerySchema,  } from "@Blog/shared/schema.js";
+import { numCursorQuerySchema } from "@Blog/shared/schema.js";
 
 import {
     getArticleMeta,

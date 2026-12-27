@@ -26,18 +26,10 @@ export const articleQuerySchema = z.object({
 export type ArticleQuery = z.infer<typeof articleQuerySchema>;
 
 export const articleSearchQuerySchema = z.object({
-    text: z.string().optional(),
+    text: z.string(),
     tags: tagsInputSchema.optional(),
-    match: z.enum(ARTICLE_SEARCH_MATCHES).default("title"),
+    match: z.enum(ARTICLE_SEARCH_MATCHES),
     ...cursorQuerySchema.shape
-}).check(ctx => {
-    if (ctx.value.text === undefined && ctx.value.tags === undefined) {
-        ctx.issues.push({
-            code: "custom",
-            message: "匹配内容和标签不得全部为空",
-            input: ctx.value
-        });
-    }
 });
 export type ArticleSearchQuery = z.infer<typeof articleSearchQuerySchema>;
 

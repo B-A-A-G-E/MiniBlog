@@ -9,7 +9,7 @@ export {
     articleTagSchema,
     articleVerQuerySchema,
     optionalArticleVerQuerySchema
-} from "./common.ts";
+} from "./common.js";
 
 export type {
     ArticleId,
@@ -20,8 +20,8 @@ export type {
     ArticleEvent,
     ArticleContent,
     ArticleTag
-} from "./common.ts";
+} from "./common.js";
 
-export * from "./public.ts";
-export * from "./manage.ts";
-export * from "./write.ts";
+export * from "./public.js";
+export * from "./manage.js";
+export * from "./write.js";

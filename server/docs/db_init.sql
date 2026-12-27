@@ -55,7 +55,7 @@ CREATE TABLE article_vers (
     
     title TEXT NOT NULL CHECK (LENGTH(title) BETWEEN 1 AND 200),
     summary TEXT CHECK (summary IS NULL OR LENGTH(summary) <= 200),
-    file_path TEXT NOT NULL,
+    file_path TEXT NOT NULL, -- a path of an article's content
 
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     published_at INTEGER,

@@ -44,7 +44,7 @@ export default fp(async (app: FastifyInstance) => {
 			if (error.statusCode && error.statusCode < 500) {
 				req.log.warn({ statusCode: error.statusCode }, error.message);
 				return reply.status(error.statusCode).send({
-					error: error.code ?? "BAD_REQUEST",
+					error: error.code ?? generalCode.BAD_REQUEST,
 					message: error.message,
 				});
 			}
@@ -61,7 +61,7 @@ export default fp(async (app: FastifyInstance) => {
 	// 404 兜底
 	app.setNotFoundHandler((req, reply) => {
 		reply.status(404).send({
-			error: "NOT_FOUND",
+			error: generalCode.NOT_FOUND,
 			message: `路由 ${req.method} ${req.url} 不存在`,
 		});
 	});

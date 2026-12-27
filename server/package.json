@@ -3,10 +3,11 @@
     "@types/bcrypt": "^6.0.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.5",
-    "nodemon": "^3.1.14",
+    "drizzle-kit": "^0.31.11",
     "tsc-alias": "^1.9.10",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@Blog/shared": "0.0.0",
@@ -19,7 +20,6 @@
     "better-sqlite3": "^13.0.3",
     "capcode": "^0.0.5",
     "dotenv": "^18.0.8",
-    "drizzle-kit": "^0.31.11",
     "drizzle-orm": "^0.45.4",
     "drizzle-zod": "^0.8.3",
     "fastify": "^5.12.7",
@@ -29,7 +29,6 @@
     "node-cron": "^4.6.0",
     "nodemailer": "^10.2.1",
     "sharp": "^0.35.5",
-    "vitest": "^5.1.0",
     "zod": "^4.6.7"
   },
   "type": "module",

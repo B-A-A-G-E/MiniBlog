@@ -43,6 +43,6 @@ export type SelfProfileResp = z.infer<typeof selfProfileRespSchema>;
 export const profilePatchSchema = z.object({
     nickname: nicknameSchema.optional(),
     signature: sigSchema.nullable().optional(),
-    avatarId: z.string().optional()
+    avatarId: fileIdSchema.optional()
 });
 export type ProfilePatch = z.infer<typeof profilePatchSchema>;

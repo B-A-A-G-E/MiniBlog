@@ -11,13 +11,14 @@ import type {
     PublicArticleResp, PublicArticleVersResp,
     PublicArticleLimitResp
 } from "@Blog/shared/articles/schemas/index.js";
+import type { NumCursorQuery } from "@Blog/shared/schema.js";
 
 import { type Conn } from "@/db/index.js";
 import { articles, articleTags, articleVers } from "@/db/schema.js";
+import { buildLikeSql, escapeLikePattern } from "@/db/query.js";
 import { articleVisible, verVisible, getArticleContentPath } from "../repo.js";
 
 import { ArticleNotExistsError, ArticleVerNotExistsError } from "../error.js";
-import type { NumCursorQuery } from "@Blog/shared/schema.js";
 
 function getPublicMetaBySlug(conn: Conn, slug: ArticleSlug): PublicArticleMeta | null {
     return conn.transaction(tx => {
@@ -131,7 +132,7 @@ export function getPublicArticleVers(conn: Conn, slug: ArticleSlug, query: NumCu
                 .from(articleVers)
                 .where(and(
                     eq(articleVers.articleId, emeta.id),
-                    query.cursor ? lte(articleVers.createdAt, query.cursor) : undefined
+                    query.cursor ? lte(articleVers.publishedAt, query.cursor) : undefined
                 ))
                 .orderBy(desc(articleVers.publishedAt))
                 .limit(query.limit + 1)
@@ -182,6 +183,7 @@ export function getPublicArticlesByAuthor(conn: Conn, query: ArticleQuery): Publ
         const slugs = tx.select({ slug: articles.slug })
         .from(articles)
         .where(and(
+            articleVisible,
             eq(articles.authorId, query.uid),
             query.cursor ? lte(articles.id, query.cursor) : undefined
         ))
@@ -210,12 +212,12 @@ export function getPublicArticlesByAuthor(conn: Conn, query: ArticleQuery): Publ
 
 export function searchPublicArticles(conn: Conn, query: ArticleSearchQuery): PublicArticleLimitResp {
     return conn.transaction(tx => {
-        const pattern = `%${query.text}%`;
+        const pattern = `%${escapeLikePattern(query.text)}%`;
 
         const cond = [articleVisible];
-        if (query.match === "slug") cond.push(like(articles.slug, pattern));
-        else if (query.match === "title") cond.push(like(articleVers.title, pattern));
-        else if (query.match === "summary") cond.push(like(articleVers.summary, pattern));
+        if (query.match === "slug") cond.push(buildLikeSql(articles.slug, pattern));
+        else if (query.match === "title") cond.push(buildLikeSql(articleVers.title, pattern));
+        else if (query.match === "summary") cond.push(buildLikeSql(articleVers.summary, pattern));
         if (query.tags) {
             cond.push(inArray(
                 articles.id,
