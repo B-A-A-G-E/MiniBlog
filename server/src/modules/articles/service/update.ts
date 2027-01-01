@@ -10,12 +10,11 @@ import { SqliteError } from "better-sqlite3";
 import { verifyFileUsable } from "#/files/service/index.js";
 
 import type {
-    ArticleId,
     UpdateArticleBody
 } from "@blog/shared/articles/schemas/index.js";
-import type { UserId } from "@blog/shared/users/schema.js";
+import type { ArticleId, UserId } from "@blog/shared/schema.js";
 
-import { ArticleNotExistsError, ArticleVerNotExistsError, RequireAuthorError } from "../error.js";
+import { ArticleVerNotExistsError } from "../error.js";
 import { FileNotExistsError } from "#/files/error.js";
 
 import { addTags, deleteTags } from "./tag.js";

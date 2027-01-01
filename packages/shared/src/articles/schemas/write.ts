@@ -40,8 +40,8 @@ export type UpdateArticleBody = z.infer<typeof updateArticleBodySchema>;
 
 // 评价
 
-export const articleAssmtPutSchema = z.object({
+export const articleAssmtBodySchema = z.object({
     likeStatus: likeStatusSchema.optional(),
     starred: z.boolean().optional()
 });
-export type ArticleAssmtPut = z.infer<typeof articleAssmtPutSchema>;
+export type ArticleAssmtBody = z.infer<typeof articleAssmtBodySchema>;

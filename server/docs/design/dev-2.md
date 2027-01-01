@@ -1,4 +1,4 @@
-# alpha-2 设计文档
+# dev-2 设计文档 [x]
 
 ## 规划
 
@@ -17,16 +17,14 @@
 
 ### articles
 
-prefix: `/articles`
-
-#### Update
+#### update
 
 ``` bash
 x GET /search?text=&match=&cursor=&limit=
 [x] GET /search?text=&match=&tags=&tags=&cursor=&limit= # 按标签搜索文章（可选，全部匹配）
 ```
 
-#### Add
+#### add
 
 ``` bash
 [x] GET /manage/:aid/events?scope=&ver=&type=&cursor=&limit= # 按范围、类型和版本获取文章事件

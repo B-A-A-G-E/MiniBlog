@@ -13,7 +13,7 @@ import {
 
     publicArticleLimitRespSchema,
 
-    userArticleAssmtsQuerySchema, userArticleAssmtsRespSchema
+    userArticleAssmtsRespSchema
 } from "@Blog/shared/articles/schemas/index.js";
 import { numCursorQuerySchema } from "@Blog/shared/schema.js";
 
@@ -26,7 +26,7 @@ import {
     getAssmtsByUid
 } from "../service/index.js";
 
-const publicRoutes: FastifyPluginAsyncZod = async (app) => {
+const readPublicRoutes: FastifyPluginAsyncZod = async (app) => {
     app.get("/:slug", {
         config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
         schema: {
@@ -90,17 +90,18 @@ const publicRoutes: FastifyPluginAsyncZod = async (app) => {
         return searchPublicArticles(app.db, req.query);
     });
 
-    app.get("/assmts", {
-        config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
+    app.get("/assmts/me", {
+        preHandler: app.authenticate,
+        config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
         schema: {
-            querystring: userArticleAssmtsQuerySchema,
+            querystring: numCursorQuerySchema,
             response: {
                 200: userArticleAssmtsRespSchema
             }
         }
     }, async (req) => {
-        return getAssmtsByUid(app.db, req.query);
+        return getAssmtsByUid(app.db, req.query, req.user!.id);
     });
 };
 
-export default publicRoutes;
+export default readPublicRoutes;

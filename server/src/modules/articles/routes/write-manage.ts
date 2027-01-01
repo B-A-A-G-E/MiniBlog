@@ -3,14 +3,15 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod/v4";
 
 import {
-    articleIdSchema,
     articleIdParamSchema,
-    optionalArticleVerQuerySchema,
 
     createArticleBodySchema,
     createDraftBodySchema,
     updateArticleBodySchema
 } from "@Blog/shared/articles/schemas/index.js";
+import {
+    articleIdSchema
+} from "@Blog/shared/schema.js";
 
 import {
     createArticle,
@@ -21,7 +22,7 @@ import {
     setArticleTrashed
 } from "../service/index.js";
 
-const manageWriteRoutes: FastifyPluginAsyncZod = async (app) => {
+const writeManageRoutes: FastifyPluginAsyncZod = async (app) => {
     app.post("/manage", {
         preHandler: app.authenticate,
         config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
@@ -106,4 +107,4 @@ const manageWriteRoutes: FastifyPluginAsyncZod = async (app) => {
     });
 };
 
-export default manageWriteRoutes;
+export default writeManageRoutes;

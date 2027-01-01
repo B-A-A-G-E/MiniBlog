@@ -10,17 +10,15 @@ import type { Conn } from "@/db/index.js";
 import { SqliteError } from "better-sqlite3";
 
 import type {
-    ArticleId,
     CreateArticleBody,
     CreateDraftBody
 } from "@blog/shared/articles/schemas/index.js";
-import type { UserId } from "@blog/shared/users/schema.js";
+import type { ArticleId, UserId } from "@blog/shared/schema.js";
 
 import { FileNotExistsError } from "#/files/error.js";
 
 import { addTags } from "./tag.js";
 import { recordArticleEvent } from "./audit.js";
-import { getTimeInSec } from "@/common/utils/timestamp.js";
 import { verifyExistsAndAuthor } from "./verify.js";
 
 export function createArticle(conn: Conn, body: CreateArticleBody, uid: UserId): ArticleId {

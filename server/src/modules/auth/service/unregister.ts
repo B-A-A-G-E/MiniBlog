@@ -1,6 +1,6 @@
 import { eq, and, isNull } from "drizzle-orm";
 
-import type { UserId } from "@Blog/shared/users/schema.js";
+import type { UserId } from "@Blog/shared/schema.js";
 import type { Conn } from "@/db/index.js";
 import { users } from "@/db/schema.js";
 

@@ -4,10 +4,7 @@ import { eq, and } from "drizzle-orm";
 import { articles } from "@/db/schema.js";
 import type { Conn } from "@/db/index.js";
 
-import type {
-    ArticleId
-} from "@blog/shared/articles/schemas/index.js";
-import type { UserId } from "@blog/shared/users/schema.js";
+import type { ArticleId, UserId } from "@blog/shared/schema.js";
 
 import { recordArticleEvent } from "./audit.js";
 import { getTimeInSec } from "@/common/utils/timestamp.js";

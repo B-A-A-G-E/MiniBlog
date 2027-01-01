@@ -3,18 +3,19 @@ import * as t from "drizzle-orm/sqlite-core";
 
 import { SEND_CODE_PURPOSES } from "@Blog/shared/auth/constant.js";
 import { MAX_NICKNAME_LEN, MAX_SIGNATURE_LEN, MIN_NICKNAME_LEN, USER_ROLES } from "@Blog/shared/users/constant.js";
-import type { UserId, UserRole } from "@Blog/shared/users/schema.js";
+import type { UserRole } from "@Blog/shared/users/schema.js";
 import { FILE_PURPOSES } from "@Blog/shared/files/constant.js";
-import type { FilePurpose, FileId, FileMime } from "@Blog/shared/files/schema.js";
+import type { FilePurpose, FileMime } from "@Blog/shared/files/schema.js";
 import {
     ARTICLE_EVENTS, ARTICLE_STATUSES, ARTICLE_VER_STATUSES,
     MAX_SLUG_LEN, MAX_SUMMARY_LEN, MAX_TAG_LEN, MAX_TITLE_LEN,
     MIN_SLUG_LEN, MIN_TAG_LEN, MIN_TITLE_LEN
 } from "@Blog/shared/articles/constant.js";
-import type { ArticleStatus, ArticleId, ArticleEvent, ArticleVerStatus } from "@Blog/shared/articles/schemas/index.js";
-import { COMMENT_STATUSES } from "@Blog/shared/comments/constant.js";
-import type { CommentId } from "@Blog/shared/comments/schema.js";
-import type { LikeStatus } from "@Blog/shared/schema.js";
+import type { ArticleStatus, ArticleEvent, ArticleVerStatus } from "@Blog/shared/articles/schemas/index.js";
+import { COMMENT_STATUSES, MAX_CONTENT_LEN } from "@Blog/shared/comments/constant.js";
+import type { AssmtId, LikeStatus } from "@Blog/shared/schema.js";
+
+import type { UserId, ArticleId, FileId, CommentId } from "@Blog/shared/schema.js";
 
 export const users = t.sqliteTable("users", {
     id: t.text().primaryKey().notNull(),
@@ -134,6 +135,7 @@ export const articleEvents = t.sqliteTable("article_events", {
 ]);
 
 export const userArticleAssmts = t.sqliteTable("user_article_assmts", {
+    id: t.integer().$type<AssmtId>().primaryKey({ autoIncrement: true }),
     userId: t.text().$type<UserId>().notNull(),
     articleId: t.text().$type<ArticleId>().notNull(),
 
@@ -144,7 +146,9 @@ export const userArticleAssmts = t.sqliteTable("user_article_assmts", {
 }, (table) => [
     t.check("check_user_article_assmts_like_status", sql`${table.likeStatus} IN (0, 1, -1)`),
     t.check("check_user_article_assmts_starred", sql`${table.starred} IN (0, 1)`),
-    t.primaryKey({ columns: [table.userId, table.articleId] }),
+    t.uniqueIndex("idx_user_article_assmts_user_article").on(table.userId, table.articleId),
+    t.index("idx_user_article_assmts_user").on(table.userId),
+    t.index("idx_user_article_assmts_article").on(table.articleId),
     t.foreignKey({
         columns: [table.userId],
         foreignColumns: [users.id]
@@ -208,11 +212,13 @@ export const comments = t.sqliteTable("comments", {
     parentId: t.text().$type<CommentId>(),
 
     content: t.text().notNull(),
-    likes: t.integer().notNull().default(0),
-    dislikes: t.integer().notNull().default(0),
+    
+    likeCount: t.integer().notNull().default(0),
+    dislikeCount: t.integer().notNull().default(0),
     status: t.text().notNull().default("normal"),
     createdAt: t.integer().notNull().default(sql`(unixepoch())`)
 }, (table) => [
+    t.check("check_comments_content", sql`LENGTH(${table.content}) BETWEEN 1 AND ${sql.raw(String(MAX_CONTENT_LEN))}`),
     t.check("check_comments_status", sql`${table.status} IN (${sql.join(COMMENT_STATUSES.map(s => sql.raw(`'${s}'`)), sql`, `)})`),
     t.foreignKey({
         columns: [table.articleId],
@@ -230,13 +236,16 @@ export const comments = t.sqliteTable("comments", {
 ]);
 
 export const userCommentAssmts = t.sqliteTable("user_comment_assmts", {
+    id: t.integer().$type<AssmtId>().primaryKey({ autoIncrement: true }),
     userId: t.text().$type<UserId>().notNull(),
     commentId: t.text().$type<CommentId | null>().notNull(),
     likeStatus: t.integer().$type<LikeStatus>().notNull().default(0),
     updatedAt: t.integer().notNull().default(sql`(unixepoch())`)
 }, (table) => [
     t.check("check_user_comment_assmts_like_status", sql`${table.likeStatus} IN (0, 1, -1)`),
-    t.primaryKey({ columns: [table.userId, table.commentId] }),
+    t.uniqueIndex("idx_user_comment_assmts_user_comment").on(table.userId, table.commentId),
+    t.index("idx_user_comment_assmts_user").on(table.userId),
+    t.index("idx_user_comment_assmts_comment").on(table.commentId),
     t.foreignKey({
         columns: [table.userId],
         foreignColumns: [users.id]

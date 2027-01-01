@@ -79,7 +79,7 @@ CREATE TABLE article_events (
     article_id TEXT NOT NULL,
     article_ver INTEGER,
     operator_id TEXT,
-    event TEXT NOT NULL CHECK (event IN ('created', "updated", 'submitted', 'rejected', 'published', 'trashed', 'restored', 'archived', 'hidden', 'shown')),
+    event TEXT NOT NULL CHECK (event IN ('created', 'updated', 'submitted', 'rejected', 'published', 'trashed', 'restored', 'archived', 'hidden', 'shown')),
 
     happened_at INTEGER NOT NULL DEFAULT (unixepoch()),
 
@@ -92,6 +92,7 @@ CREATE INDEX idx_article_events_article ON article_events(article_id, id);
 --CREATE TABLE user_browser_histories -- record articles that have been read
 
 CREATE TABLE user_article_assmts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL,
     article_id TEXT NOT NULL,
     like_status INTEGER NOT NULL DEFAULT 0 CHECK (like_status IN (0, 1, -1)), -- none: 0, like: 1, dislike: -1
@@ -99,10 +100,12 @@ CREATE TABLE user_article_assmts (
     
     updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
 
-    PRIMARY KEY (user_id, article_id),
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE
 );
+CREATE UNIQUE INDEX idx_user_article_assmts_user_article ON user_article_assmts(user_id, article_id);
+CREATE INDEX idx_user_article_assmts_user ON user_article_assmts(user_id);
+CREATE INDEX idx_user_article_assmts_article ON user_article_assmts(article_id);
 
 CREATE TABLE files (
     id TEXT PRIMARY KEY NOT NULL,
@@ -147,8 +150,9 @@ CREATE TABLE comments (
     parent_id TEXT,
     
     content TEXT NOT NULL,
-    likes INTEGER NOT NULL DEFAULT 0,
-    dislikes INTEGER NOT NULL DEFAULT 0,
+
+    like_count INTEGER NOT NULL DEFAULT 0,
+    dislike_count INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'normal' CHECK (status IN ('normal', 'hidden')),
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     
@@ -160,16 +164,20 @@ CREATE TABLE comments (
 CREATE INDEX idx_comments_article_time ON comments(article_id, created_at DESC);
 
 CREATE TABLE user_comment_assmts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     user_id TEXT NOT NULL,
     comment_id TEXT NOT NULL,
     like_status INTEGER NOT NULL DEFAULT 0 CHECK (like_status IN (0, 1, -1)), -- none: 0, like: 1, dislike: -1
     
     updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
 
-    PRIMARY KEY (user_id, comment_id),
+    UNIQUE (user_id, comment_id),
     FOREIGN KEY (user_id) REFERENCES users(id),
     FOREIGN KEY (comment_id) REFERENCES comments(id) ON DELETE CASCADE
 );
+CREATE UNIQUE INDEX idx_user_comment_assmts_user_comment ON user_comment_assmts(user_id, comment_id);
+CREATE INDEX idx_user_comment_assmts_user ON user_comment_assmts(user_id);
+CREATE INDEX idx_user_comment_assmts_comment ON user_comment_assmts(comment_id);
 
 CREATE TABLE verify_codes (
     email TEXT NOT NULL,

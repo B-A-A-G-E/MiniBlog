@@ -1,6 +1,7 @@
 import { eq, and } from "drizzle-orm";
 
-import type { FileId, FilePurpose } from "@Blog/shared/files/schema.js";
+import type { FilePurpose } from "@Blog/shared/files/schema.js";
+import type { FileId, ArticleId, CommentId } from "@Blog/shared/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { files } from "@/db/schema.js";
@@ -9,8 +10,6 @@ import { fileVisible } from "../repo.js";
 import { filesCode } from "@Blog/shared/errors/code.js";
 import { AppError } from "@/common/error.js";
 import { FileNotExistsError } from "../error.js";
-import type { ArticleId } from "@Blog/shared/articles/schemas/index.js";
-import type { CommentId } from "@Blog/shared/comments/schema.js";
 
 export function verifyFileUsable(conn: Conn, id: FileId, purpose: FilePurpose, aid?: ArticleId, cid?: CommentId) {
     const f = conn

@@ -63,6 +63,7 @@ MiniBlog/
     ├── drizzle.config.ts
     ├── package.json
     ├── package-lock.json
+    ├── storage/
     ├── public/
     ├── src/
     │   ├── app.ts
@@ -132,11 +133,11 @@ npx drizzle-kit migrate    # 应用迁移
 ### 启动开发环境
 
 ```bash
-# 后端（默认 3000 端口）
+# 后端（默认 8080 端口）
 cd server
 npm run dev
 
-# 前端（默认 5173 端口，代理 /api 到 3000）
+# 前端（默认 5173 端口，代理 /api 到 8080）
 cd client
 npm run dev
 ```
@@ -209,3 +210,4 @@ MIT
 - 健壮性有待提高
 - 未使用 fts5，搜索性能不高
 - 无缓存层，大量写入会降低性能
+- 仅支持按时间倒序查询

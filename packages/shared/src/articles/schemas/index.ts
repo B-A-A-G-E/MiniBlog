@@ -1,5 +1,4 @@
 export {
-    articleIdSchema,
     articleSlugSchema,
     articleVerSchema,
     articleStatusSchema,
@@ -12,7 +11,6 @@ export {
 } from "./common.js";
 
 export type {
-    ArticleId,
     ArticleSlug,
     ArticleVer,
     ArticleStatus,

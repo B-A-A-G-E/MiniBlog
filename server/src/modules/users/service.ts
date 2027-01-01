@@ -2,12 +2,12 @@ import { eq, lte, like, isNull, and, desc } from "drizzle-orm";
 import { SqliteError } from "better-sqlite3";
 
 import type {
-    UserId,
     PublicProfileResp,
     UserSearchQuery, UserLimitResp,
     SelfProfileResp,
     ProfilePatch
 } from "@Blog/shared/users/schema.js";
+import type { UserId } from "@Blog/shared/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { files, users } from "@/db/schema.js";

@@ -28,7 +28,7 @@ import {
     getArticleAssmts
 } from "../service/index.js";
 
-const manageReadRoutes: FastifyPluginAsyncZod = async (app) => {
+const readManageRoutes: FastifyPluginAsyncZod = async (app) => {
     app.get("/manage/:aid", {
         preHandler: app.authenticate,
         config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
@@ -113,4 +113,4 @@ const manageReadRoutes: FastifyPluginAsyncZod = async (app) => {
     });
 };
 
-export default manageReadRoutes;
+export default readManageRoutes;

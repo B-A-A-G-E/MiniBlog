@@ -5,8 +5,7 @@ import type { Conn } from "@/db/index.js";
 import { articles } from "@/db/schema.js";
 import { articleVisible } from "../repo.js";
 
-import type { ArticleId } from "@Blog/shared/articles/schemas/index.js";
-import type { UserId } from "@Blog/shared/users/schema.js";
+import type { ArticleId, UserId } from "@Blog/shared/schema.js";
 
 import { ArticleNotExistsError, RequireAuthorError } from "../error.js";
 

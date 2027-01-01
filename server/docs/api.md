@@ -40,7 +40,7 @@ GET /:slug/content?ver= # 获取已发布文章正文（该请求必须指定 ve
 
 GET /?uid=&cursor=&limit= # 依据作者 id 获取文章元数据列表
 GET /search?text=&match=&tags=&tags=&cursor=&limit= # 按匹配对象（match）和标签（可选，全部匹配）搜索文章（all（默认）, slug, title, summary）
-GET /assmts?uid=&cursor=&limit= # 依据 uid 获取文章评价
+GET /assmts/me?cursor=&limit= # 获取本人对文章的评价
 
 GET /manage/:aid?ver= # 依据 aid 和版本（不填: 最新版）获取文章元数据
 GET /manage/:aid/versions?cursor=&limit= # 获取文章所有版本元数据
@@ -71,7 +71,7 @@ PUT /:slug/assmts # 更新文章评价
 prefix: `/files`
 
 ``` bash
-GET /?by=&id= # 获取 by（articleId, commentId） 所对资源下的所有图片原图及预览图 id
+GET /?by=&id= # 获取 by（aid, cid） 所对资源下的所有图片原图及预览图 id
 GET /?by=&ids=&ids= # 获取预览图（by=prvwId）所对的所有图片原图及预览图 id
 GET /:fid # 获取图片
 GET /:fid/download # 下载文件

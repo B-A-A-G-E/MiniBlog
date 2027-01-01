@@ -80,3 +80,6 @@ client/node_modules/
 # ========== 部署临时文件 ==========
 deploy/*.local
 deploy/secrets/
+
+# ========== 自用脚本 ==========
+gitupdate.bat

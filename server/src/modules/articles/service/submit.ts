@@ -6,16 +6,12 @@ import { articles, articleVers } from "@/db/schema.js";
 import type { Conn } from "@/db/index.js";
 import { SqliteError } from "better-sqlite3";
 
-import type {
-    ArticleId
-} from "@blog/shared/articles/schemas/index.js";
-import type { UserId } from "@blog/shared/users/schema.js";
-import { fileIdSchema } from "@Blog/shared/files/schema.js";
-import type { FileId } from "@Blog/shared/files/schema.js";
+import { fileIdSchema } from "@Blog/shared/schema.js";
+import type { ArticleId, FileId, UserId } from "@Blog/shared/schema.js";
 
 import { AppError } from "@/common/error.js";
 import { articleCode } from "@Blog/shared/errors/code.js";
-import { ArticleNotExistsError, ArticleSlugRegdError, ArticleVerNotExistsError, RequireAuthorError } from "../error.js";
+import { ArticleSlugRegdError, ArticleVerNotExistsError } from "../error.js";
 
 import { verifyFileUsable } from "#/files/service/index.js";
 import { recordArticleEvent } from "./audit.js";

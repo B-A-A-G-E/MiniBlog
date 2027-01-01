@@ -19,6 +19,9 @@ export type ArticleId = z.infer<typeof articleIdSchema>;
 export const commentIdSchema = idSchema;
 export type CommentId = z.infer<typeof commentIdSchema>;
 
+export const assmtIdSchema = z.int().min(1);
+export type AssmtId = z.infer<typeof assmtIdSchema>;
+
 
 export const likeStatusSchema = z.union([z.literal(0), z.literal(1), z.literal(-1)]);
 export type LikeStatus = z.infer<typeof likeStatusSchema>;
@@ -42,3 +45,40 @@ export const offsetQuerySchema = z.object({
     limit: z.coerce.number().int().min(MIN_LIMIT_SIZE).max(MAX_LIMIT_SIZE).default(DEFAULT_LIMIT_SIZE)
 });
 export type OffsetQuery = z.infer<typeof offsetQuerySchema>;
+
+export function buildLimitSchema<TItem, TCursor>(
+    itemSchema: z.ZodType<TItem>,
+    pagination: "cursor",
+    cursorSchema: z.ZodType<TCursor>
+): z.ZodObject<{
+    items: z.ZodArray<z.ZodType<TItem>>;
+    nextCursor: z.ZodNullable<z.ZodType<TCursor>>;
+}>;
+export function buildLimitSchema<TItem>(
+    itemSchema: z.ZodType<TItem>,
+    pagination: "offset"
+): z.ZodObject<{
+    items: z.ZodArray<z.ZodType<TItem>>;
+    hasNext: z.ZodBoolean;
+}>;
+export function buildLimitSchema(
+    itemSchema: z.ZodType,
+    pagination: "cursor" | "offset",
+    cursorSchema?: z.ZodType
+) {
+    if (pagination === "cursor") {
+        if (cursorSchema === undefined) {
+            throw new Error("need cursorSchema");
+        }
+
+        return z.object({
+            items: z.array(itemSchema),
+            nextCursor: cursorSchema.nullable()
+        });
+    }
+
+    return z.object({
+        items: z.array(itemSchema),
+        hasNext: z.boolean()
+    });
+}

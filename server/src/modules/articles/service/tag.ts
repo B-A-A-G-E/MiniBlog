@@ -4,7 +4,8 @@ import { articleTags } from "@/db/schema.js";
 import type { Conn } from "@/db/index.js";
 import { SqliteError } from "better-sqlite3";
 
-import type { ArticleId, ArticleTag } from "@Blog/shared/articles/schemas/index.js";
+import type { ArticleTag } from "@Blog/shared/articles/schemas/index.js";
+import type { ArticleId } from "@Blog/shared/schema.js";
 
 import { ArticleNotExistsError } from "../error.js";
 

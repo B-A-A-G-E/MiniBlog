@@ -5,7 +5,7 @@ import path from "node:path";
 import { STORAGE_ARTICLES } from "@/common/constant.js";
 
 import type {
-    ArticleId, ArticleVer,
+    ArticleVer,
     ArticleMeta, ArticleVerMeta,
     ArticleManageQuery,
     ArticleEventQuery,
@@ -14,7 +14,7 @@ import type {
     ArticleEventsResp
 } from "@Blog/shared/articles/schemas/index.js";
 import type { NumCursorQuery } from "@Blog/shared/schema.js";
-import type { UserId } from "@Blog/shared/users/schema.js";
+import type { ArticleId, UserId } from "@Blog/shared/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { articleEvents, articles, articleTags, articleVers } from "@/db/schema.js";
@@ -135,9 +135,9 @@ export function getArticleVers(conn: Conn, id: ArticleId, query: NumCursorQuery,
             .from(articleVers)
             .where(and(
                 eq(articleVers.articleId, emeta.id),
-                query.cursor ? lte(articleVers.createdAt, query.cursor) : undefined
+                query.cursor ? lte(articleVers.ver, query.cursor) : undefined
             ))
-            .orderBy(desc(articleVers.createdAt))
+            .orderBy(desc(articleVers.ver))
             .limit(query.limit + 1)
         .all();
 
@@ -151,7 +151,7 @@ export function getArticleVers(conn: Conn, id: ArticleId, query: NumCursorQuery,
         const hasNext = vers.length > query.limit;
         const items = hasNext ? vers.slice(0, query.limit) : vers;
         const nextCursor = hasNext && items.length > 0
-            ? vers[vers.length - 1]!.createdAt
+            ? vers[vers.length - 1]!.ver
             : null;
 
         return {
@@ -256,6 +256,6 @@ export function getArticleEvents(conn: Conn, aid: ArticleId, query: ArticleEvent
             ? rt[rt.length - 1]!.id
             : null;
         
-        return { events: items, nextCursor };
+        return { items, nextCursor };
     });
 }

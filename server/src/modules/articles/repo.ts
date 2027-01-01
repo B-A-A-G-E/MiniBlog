@@ -2,8 +2,9 @@ import { eq, gt, inArray, isNull, and, or } from "drizzle-orm";
 import type { SQL } from "drizzle-orm";
 
 import type {
-    ArticleId, ArticleSlug
+    ArticleSlug
 } from "@Blog/shared/articles/schemas/index.js";
+import type { ArticleId } from "@Blog/shared/schema.js";
 
 import type { Conn } from "@/db/index.js";
 import { articles, articleVers } from "@/db/schema.js";

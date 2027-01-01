@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { userIdSchema } from "../users/schema.js";
+import { userIdSchema } from "../schema.js";
 
 import { MAX_VERIFY_CODE_LEN, MIN_PWD_LEN, MAX_PWD_LEN, SEND_CODE_PURPOSES } from "./constant.js";
 import { nicknameSchema } from "../users/schema.js";

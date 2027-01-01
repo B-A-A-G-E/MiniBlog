@@ -1,7 +1,7 @@
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 
 import {
-    articleAssmtPutSchema,
+    articleAssmtBodySchema,
     slugParamSchema
 } from "@Blog/shared/articles/schemas/index.js";
 import { updateArticleAssmt } from "../service/assmt.js";
@@ -12,7 +12,7 @@ const interactRoutes: FastifyPluginAsyncZod = async (app) => {
         config: { rateLimit: { max: 30, timeWindow: "1 minute" } },
         schema: {
             params: slugParamSchema,
-            body: articleAssmtPutSchema,
+            body: articleAssmtBodySchema,
         }
     }, async (req) => {
         updateArticleAssmt(app.db, req.params.slug, req.body, req.user!.id);

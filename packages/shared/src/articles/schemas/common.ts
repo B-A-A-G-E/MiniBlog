@@ -10,8 +10,6 @@ import {
 } from "../constant.js";
 import { MIN_ARRAY_LEN, MAX_ARRAY_LEN } from "../../constant.js";
 
-export { articleIdSchema, type ArticleId } from "../../schema.js";
-
 export const articleSlugSchema = z.string().min(MIN_SLUG_LEN).max(MAX_SLUG_LEN);
 export type ArticleSlug = z.infer<typeof articleSlugSchema>;
 

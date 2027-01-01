@@ -6,24 +6,23 @@ import { SqliteError } from "better-sqlite3";
 import { publicArticleVisible } from "../repo.js";
 
 import type {
-    ArticleId,
-    UserArticleAssmtsQuery, UserArticleAssmtsResp,
+    UserArticleAssmtsResp,
     ArticleAssmtsResp,
-    ArticleAssmtPut,
+    ArticleAssmtBody,
     ArticleSlug
 } from "@Blog/shared/articles/schemas/index.js";
-import type { UserId } from "@Blog/shared/users/schema.js";
+import type { ArticleId, UserId } from "@Blog/shared/schema.js";
 
 import type { LikeStatus, NumCursorQuery } from "@Blog/shared/schema.js";
 
 import { ArticleNotExistsError } from "../error.js";
-import { UserNotExistsError } from "@/modules/users/error.js";
+import { UserNotExistsError } from "#/users/error.js";
 import { getTimeInSec } from "@/common/utils/timestamp.js";
 import { verifyExistsAndAuthor } from "./verify.js";
 
 function calcAssmtDelta(
     origin: { likeStatus: LikeStatus; starred: boolean } | undefined,
-    body: ArticleAssmtPut,
+    body: ArticleAssmtBody,
 ): { likeCount: number, dislikeCount: number, starCount: number } {
     const prevLike = origin?.likeStatus ?? 0;
     const prevStar = origin?.starred ?? false;
@@ -47,8 +46,9 @@ function calcAssmtDelta(
     return delta;
 }
 
-export function getAssmtsByUid(conn: Conn, query: UserArticleAssmtsQuery): UserArticleAssmtsResp {
+export function getAssmtsByUid(conn: Conn, query: NumCursorQuery, uid: UserId): UserArticleAssmtsResp {
     const rt = conn.select({
+            id: userArticleAssmts.id,
             slug: articles.slug,
             articleStatus: articles.status,
             likeStatus: userArticleAssmts.likeStatus,
@@ -58,13 +58,14 @@ export function getAssmtsByUid(conn: Conn, query: UserArticleAssmtsQuery): UserA
         .from(userArticleAssmts)
         .innerJoin(articles, eq(userArticleAssmts.articleId, articles.id))
         .where(and(
-            eq(userArticleAssmts.userId, query.uid),
+            eq(userArticleAssmts.userId, uid),
             query.cursor ? lte(userArticleAssmts.updatedAt, query.cursor) : undefined
         )) // 评价后文章可见性可能更改，此处不过滤，返回文章状态
-        .orderBy(desc(userArticleAssmts.updatedAt))
+        .orderBy(desc(userArticleAssmts.id))
         .limit(query.limit + 1)
     .all()
     .map(r => {return {
+        id: r.id,
         slug: r.slug!,
         articleStatus: r.articleStatus,
         likeStatus: r.likeStatus,
@@ -75,7 +76,7 @@ export function getAssmtsByUid(conn: Conn, query: UserArticleAssmtsQuery): UserA
     const hasNext = rt.length > query.limit;
     const items = hasNext ? rt.slice(0, query.limit) : rt;
     const nextCursor = hasNext && items.length > 0
-        ? rt[rt.length - 1]!.updatedAt
+        ? rt[rt.length - 1]!.id
         : null;
     
     return { items, nextCursor };
@@ -86,6 +87,7 @@ export function getArticleAssmts(conn: Conn, aid: ArticleId, query: NumCursorQue
         verifyExistsAndAuthor(tx, aid, uid, {});
         
         const rt = tx.select({
+                id: userArticleAssmts.id,
                 userId: userArticleAssmts.userId,
                 likeStatus: userArticleAssmts.likeStatus,
                 starred: userArticleAssmts.starred,
@@ -96,21 +98,21 @@ export function getArticleAssmts(conn: Conn, aid: ArticleId, query: NumCursorQue
                 eq(userArticleAssmts.articleId, aid),
                 query.cursor ? lte(userArticleAssmts.updatedAt, query.cursor) : undefined
             ))
-            .orderBy(desc(userArticleAssmts.updatedAt))
+            .orderBy(desc(userArticleAssmts.id))
             .limit(query.limit + 1)
         .all();
 
         const hasNext = rt.length > query.limit;
         const items = hasNext ? rt.slice(0, query.limit) : rt;
         const nextCursor = hasNext && items.length > 0
-            ? rt[rt.length - 1]!.updatedAt
+            ? rt[rt.length - 1]!.id
             : null;
         
         return { items, nextCursor };
     });
 }
 
-export function updateArticleAssmt(conn: Conn, slug: ArticleSlug, body: ArticleAssmtPut, uid: UserId) {
+export function updateArticleAssmt(conn: Conn, slug: ArticleSlug, body: ArticleAssmtBody, uid: UserId) {
     try {
         conn.transaction(tx => {
             const art = tx

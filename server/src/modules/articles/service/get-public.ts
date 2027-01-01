@@ -5,13 +5,13 @@ import path from "node:path";
 import { STORAGE_ARTICLES } from "@/common/constant.js";
 
 import type {
-    ArticleId, ArticleVer, ArticleSlug,
+    ArticleVer, ArticleSlug,
     PublicArticleMeta, PublicArticleVerMeta,
     ArticleQuery, ArticleSearchQuery,
     PublicArticleResp, PublicArticleVersResp,
     PublicArticleLimitResp
 } from "@Blog/shared/articles/schemas/index.js";
-import type { NumCursorQuery } from "@Blog/shared/schema.js";
+import type { NumCursorQuery, ArticleId } from "@Blog/shared/schema.js";
 
 import { type Conn } from "@/db/index.js";
 import { articles, articleTags, articleVers } from "@/db/schema.js";
@@ -132,9 +132,9 @@ export function getPublicArticleVers(conn: Conn, slug: ArticleSlug, query: NumCu
                 .from(articleVers)
                 .where(and(
                     eq(articleVers.articleId, emeta.id),
-                    query.cursor ? lte(articleVers.publishedAt, query.cursor) : undefined
+                    query.cursor ? lte(articleVers.ver, query.cursor) : undefined
                 ))
-                .orderBy(desc(articleVers.publishedAt))
+                .orderBy(desc(articleVers.ver))
                 .limit(query.limit + 1)
             .all();
     
@@ -146,7 +146,7 @@ export function getPublicArticleVers(conn: Conn, slug: ArticleSlug, query: NumCu
             const hasNext = vers.length > query.limit;
             const items = hasNext ? vers.slice(0, query.limit) : vers;
             const nextCursor = hasNext && items.length > 0
-                ? vers[vers.length - 1]!.publishedAt
+                ? vers[vers.length - 1]!.ver
                 : null;
     
             return {

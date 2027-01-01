@@ -3,10 +3,9 @@ import type { Conn } from "@/db/index.js";
 import { SqliteError } from "better-sqlite3";
 
 import type {
-    ArticleEvent,
-    ArticleId
+    ArticleEvent
 } from "@Blog/shared/articles/schemas/index.js";
-import type { UserId } from "@Blog/shared/users/schema.js";
+import type { ArticleId, UserId } from "@Blog/shared/schema.js";
 
 import { ArticleNotExistsError } from "../error.js";
 import { UserNotExistsError } from "#/users/error.js";

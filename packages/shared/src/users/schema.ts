@@ -1,12 +1,10 @@
 import { z } from "zod"
 
-import { cursorQuerySchema, timestampSchema, userIdSchema, fileIdSchema } from "../schema.js";
+import { cursorQuerySchema, timestampSchema, userIdSchema, fileIdSchema, buildLimitSchema } from "../schema.js";
 
 import { MIN_NICKNAME_LEN, MAX_NICKNAME_LEN, MAX_SIGNATURE_LEN, USER_ROLES } from "./constant.js";
 
 const sigSchema = z.string().max(MAX_SIGNATURE_LEN).nullable();
-
-export { userIdSchema, type UserId } from "../schema.js";
 
 export const nicknameSchema = z.string().min(MIN_NICKNAME_LEN).max(MAX_NICKNAME_LEN);
 
@@ -28,10 +26,7 @@ export const userSearchQuerySchema = z.object({
 });
 export type UserSearchQuery = z.infer<typeof userSearchQuerySchema>;
 
-export const userLimitRespSchema = z.object({
-    items: z.array(publicProfileRespSchema),
-    nextCursor: userIdSchema.nullable()
-});
+export const userLimitRespSchema = buildLimitSchema(publicProfileRespSchema, "cursor", userIdSchema);
 export type UserLimitResp = z.infer<typeof userLimitRespSchema>;
 
 export const selfProfileRespSchema = publicProfileRespSchema.extend({

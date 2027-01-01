@@ -5,13 +5,19 @@ import {
 } from "../constant.js";
 
 import {
-    articleSlugSchema, articleIdSchema, articleTagSchema,
+    articleSlugSchema, articleTagSchema,
     articleVerSchema,
     summarySchema, titleSchema,
     tagsInputSchema,
     articleStatusSchema
 } from "./common.js";
-import { countSchema, fileIdSchema, cursorQuerySchema, timestampSchema, userIdSchema, numCursorQuerySchema, likeStatusSchema } from "../../schema.js";
+import {
+    countSchema, timestampSchema, likeStatusSchema,
+    fileIdSchema, articleIdSchema, userIdSchema,
+    cursorQuerySchema, numCursorQuerySchema,
+    buildLimitSchema,
+    assmtIdSchema
+} from "../../schema.js";
 
 // 获取文章
 
@@ -82,32 +88,25 @@ export type PublicArticleResp = z.infer<typeof publicArticleRespSchema>;
 export const publicArticleVersRespSchema = z.object({
     entity: publicArticleMetaSchema,
     vers: z.array(publicArticleVerMetaSchema),
-    nextCursor: timestampSchema.nullable()
+    nextCursor: articleVerSchema.nullable()
 });
 export type PublicArticleVersResp = z.infer<typeof publicArticleVersRespSchema>;
 
-export const publicArticleLimitRespSchema = z.object({
-    items: z.array(publicArticleRespSchema),
-    nextCursor: articleIdSchema.nullable()
-});
+export const publicArticleLimitRespSchema = buildLimitSchema(publicArticleRespSchema, "cursor", articleIdSchema);
 export type PublicArticleLimitResp = z.infer<typeof publicArticleLimitRespSchema>;
 
 // 评价
 
-export const userArticleAssmtsQuerySchema = z.object({
-    uid: userIdSchema,
-    ...numCursorQuerySchema.shape
-});
-export type UserArticleAssmtsQuery = z.infer<typeof userArticleAssmtsQuerySchema>;
-
-export const userArticleAssmtsRespSchema = z.object({
-    items: z.array(z.object({
+export const userArticleAssmtsRespSchema = buildLimitSchema(
+    z.object({
+        id: z.int(),
         slug: articleSlugSchema,
         articleStatus: articleStatusSchema,
         likeStatus: likeStatusSchema,
         starred: z.boolean(),
         updatedAt: timestampSchema
-    })),
-    nextCursor: timestampSchema.nullable()
-});
+    }),
+    "cursor",
+    assmtIdSchema
+);
 export type UserArticleAssmtsResp = z.infer<typeof userArticleAssmtsRespSchema>;

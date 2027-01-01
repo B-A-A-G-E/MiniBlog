@@ -2,11 +2,12 @@ import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 import { z } from "zod/v4";
 
 import {
-    userIdSchema, publicProfileRespSchema,
+    publicProfileRespSchema,
     userSearchQuerySchema, userLimitRespSchema,
     selfProfileRespSchema,
     profilePatchSchema
 } from "@Blog/shared/users/schema.js";
+import { userIdSchema } from "@Blog/shared/schema.js";
 
 import {
     getPublicProfile,

@@ -9,7 +9,7 @@ import type { Metadata } from "sharp";
 import type { MultipartFile } from "@fastify/multipart";
 
 import { filesCode, generalCode } from "@Blog/shared/errors/code.js";
-import type { UserId } from "@Blog/shared/users/schema.js";
+import type { UserId } from "@Blog/shared/schema.js";
 import { PRVW_PREFIX, FILE_LIMITS, PRVW_OPTS } from "@Blog/shared/files/constant.js";
 import type { FileMime, FilePurpose, FileUploadFields, FileUploadResp } from "@Blog/shared/files/schema.js";
 import { fileMimeSchema } from "@Blog/shared/files/schema.js";
@@ -23,7 +23,7 @@ import { SqliteError } from "better-sqlite3";
 import { AppError, InternalServerError } from "@/common/error.js";
 import { UserNotExistsError } from "#/users/error.js";
 import { ArticleNotExistsError } from "#/articles/error.js";
-import { getArticleById } from "@/modules/articles/repo.js";
+import { getArticleById } from "#/articles/repo.js";
 
 sharp.cache({ files: 0 }); // 关闭 sharp 文件缓存
 

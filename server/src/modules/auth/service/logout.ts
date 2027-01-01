@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 
-import type { UserId } from "@Blog/shared/users/schema.js";
+import type { UserId } from "@Blog/shared/schema.js";
 import { verifyToken } from "@/common/utils/token.js";
 import type { Conn } from "@/db/index.js";
 import { refreshTokens } from "@/db/schema.js";

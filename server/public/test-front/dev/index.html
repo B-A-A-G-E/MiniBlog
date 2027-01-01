@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>MiniBlog · 博客</title>
-  <link rel="stylesheet" href="app.css?v=20261226b">
+  <link rel="stylesheet" href="app.css?v=20261231">
 </head>
 <body>
   <header class="topbar">
@@ -271,10 +271,11 @@
             </div>
             <div class="actions"><button class="button" data-action="register">注册</button></div>
             <hr>
+            <label>测试登录账号<select id="test-login-account"><option value="">手动输入</option><option value="a@a.com">测试账号 1 · a@a.com</option><option value="a@b.com">测试账号 2 · a@b.com</option><option value="a@c.com">测试账号 3 · a@c.com</option></select></label>
             <label>登录邮箱<input id="login-email" type="email"></label>
             <label>验证方式<select id="login-method"><option value="pwd">密码</option><option value="code">邮箱验证码</option></select></label>
-            <label>密码<input id="login-password" type="password"></label>
-            <label>邮箱验证码（6 位）<input id="login-code" maxlength="6"></label>
+            <label id="manual-login-password-field">密码<input id="login-password" type="password"></label>
+            <label id="manual-login-code-field">邮箱验证码（6 位）<input id="login-code" maxlength="6"></label>
             <div class="actions"><button class="button" data-action="login">登录</button><button class="button button-outline" data-action="logout">退出登录</button></div>
             <pre id="auth-output" class="output">尚无请求</pre>
           </section>
@@ -309,6 +310,6 @@
       </section>
     </main>
   </div>
-  <script src="app.js?v=20261226b" defer></script>
+  <script src="app.js?v=20261231" defer></script>
 </body>
 </html>

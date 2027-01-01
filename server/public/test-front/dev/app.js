@@ -15,6 +15,11 @@
     objectUrls: new Set()
   };
   const DEFAULT_AVATAR = "/default-avatar.png";
+  const TEST_ACCOUNTS = Object.freeze({
+    "a@a.com": "67676767",
+    "a@b.com": "91919191",
+    "a@c.com": "78787878"
+  });
 
   function loadLogs() {
     try {
@@ -1330,9 +1335,15 @@
     } else {
       endpoint = "/api/auth/login";
       const method = $("login-method").value;
-      body = method === "pwd"
-        ? { method, email: $("login-email").value.trim(), pwd: $("login-password").value }
-        : { method, email: $("login-email").value.trim(), verifyCode: $("login-code").value.trim() };
+      const testEmail = $("test-login-account").value;
+      if (method === "pwd") {
+        const pwd = testEmail && TEST_ACCOUNTS[testEmail]
+          ? TEST_ACCOUNTS[testEmail]
+          : $("login-password").value;
+        body = { method, email: $("login-email").value.trim(), pwd };
+      } else {
+        body = { method, email: $("login-email").value.trim(), verifyCode: $("login-code").value.trim() };
+      }
     }
     try {
       const result = await api("POST", endpoint, body, { purpose: kind === "register" ? "注册账户" : "登录账户" });
@@ -1578,8 +1589,41 @@
     }, 250);
   });
   $("login-method").addEventListener("change", () => {
+    if ($("test-login-account").value && $("login-method").value !== "pwd") {
+      $("test-login-account").value = "";
+    }
     $("login-password").disabled = $("login-method").value !== "pwd";
     $("login-code").disabled = $("login-method").value !== "code";
+    $("manual-login-password-field").hidden = $("login-method").value !== "pwd";
+    $("manual-login-code-field").hidden = $("login-method").value !== "code";
+  });
+  $("test-login-account").addEventListener("change", () => {
+    const email = $("test-login-account").value;
+    if (email) {
+      $("login-email").value = email;
+      $("login-method").value = "pwd";
+      $("login-method").disabled = true;
+      $("login-password").value = "";
+      $("login-password").disabled = true;
+      $("login-code").disabled = true;
+      $("manual-login-password-field").hidden = true;
+      $("manual-login-code-field").hidden = true;
+      return;
+    }
+    $("login-method").disabled = false;
+    $("login-method").value = "pwd";
+    $("login-password").value = "";
+    $("login-password").disabled = false;
+    $("login-code").disabled = true;
+    $("manual-login-password-field").hidden = false;
+    $("manual-login-code-field").hidden = true;
+  });
+  $("login-email").addEventListener("input", () => {
+    const selectedEmail = $("test-login-account").value;
+    if (selectedEmail && $("login-email").value.trim() !== selectedEmail) {
+      $("test-login-account").value = "";
+      $("login-method").disabled = false;
+    }
   });
   $("unregister-method").addEventListener("change", () => {
     $("unregister-password").disabled = $("unregister-method").value !== "pwd";
@@ -1590,6 +1634,8 @@
   updateAssmtButtons();
   $("login-password").disabled = $("login-method").value !== "pwd";
   $("login-code").disabled = $("login-method").value !== "code";
+  $("manual-login-password-field").hidden = $("login-method").value !== "pwd";
+  $("manual-login-code-field").hidden = $("login-method").value !== "code";
   $("unregister-password").disabled = $("unregister-method").value !== "pwd";
   $("unregister-code").disabled = $("unregister-method").value !== "code";
   renderLogs();
