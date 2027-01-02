@@ -10,10 +10,7 @@ import {
     assmtIdSchema
 } from "../schema.js";
 
-import { COMMENT_STATUSES, MAX_CONTENT_LEN } from "./constant.js";
-
-export const commentSatusSchema = z.enum(COMMENT_STATUSES);
-export type CommentStatus = z.infer<typeof commentSatusSchema>;
+import { MAX_CONTENT_LEN } from "./constant.js";
 
 export const commentContentSchema = z.string().max(MAX_CONTENT_LEN);
 export type CommentContent = z.infer<typeof commentContentSchema>;
@@ -34,14 +31,16 @@ export type CommentQuery = z.infer<typeof commentQuerySchema>;
 export const commentRespSchema = z.object({
     id: commentIdSchema,
     articleId: articleIdSchema,
-    userId: userIdSchema,
+    authorId: userIdSchema,
     parentId: commentIdSchema.nullable(),
 
-    content: commentContentSchema,
+    content: commentContentSchema.nullable(),
     
     likeCount: countSchema,
     dislikeCount: countSchema,
-    status: commentSatusSchema,
+    childCount: countSchema,
+
+    hiddenBy: userIdSchema.nullable(),
     createdAt: timestampSchema
 });
 export type CommentResp = z.infer<typeof commentRespSchema>;
@@ -51,18 +50,11 @@ export type CommentLimitResp = z.infer<typeof commentLimitRespSchema>;
 
 // 发布评论
 
-export const createCommentBodySchema = z.discriminatedUnion("target", [
-    z.object({
-        target: z.literal("aid"),
-        id: articleIdSchema,
-        content: commentContentSchema
-    }),
-    z.object({
-        target: z.literal("pcid"),
-        id: commentIdSchema,
-        content: commentContentSchema
-    })
-]);
+export const createCommentBodySchema = z.object({
+    aid: articleIdSchema,
+    pcid: commentIdSchema.nullable(),
+    content: commentContentSchema
+});
 export type CreateCommentBody = z.infer<typeof createCommentBodySchema>;
 
 // 评价
@@ -76,6 +68,7 @@ export const userCommentAssmtsRespSchema = buildLimitSchema(
     z.object({
         id: assmtIdSchema,
         commentId: commentIdSchema,
+        hiddenBy: userIdSchema.nullable(),
         likeStatus: likeStatusSchema,
         updatedAt: timestampSchema
     }),

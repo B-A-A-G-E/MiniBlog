@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>Comments 测试台</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --bd:#e3e6ea; --pri:#3b82f6; --err:#dc2626; --ok:#16a34a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:#1f2937; }
+  header { background:#fff; border-bottom:1px solid var(--bd); padding:12px 20px; display:flex; align-items:center; gap:12px; }
+  header img { width:36px; height:36px; border-radius:50%; object-fit:cover; border:1px solid var(--bd); background:#fff; cursor:zoom-in; }
+  header .hint { flex:1; font-size:12px; color:#9ca3af; }
+  main { max-width:1100px; margin:20px auto; padding:0 16px; display:grid; gap:16px; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); }
+  .card { background:var(--card); border:1px solid var(--bd); border-radius:10px; padding:16px; }
+  .card h3 { margin:0 0 12px; font-size:15px; }
+  label { display:block; margin:8px 0 4px; font-size:13px; color:#4b5563; }
+  input, select, textarea { width:100%; padding:8px 10px; border:1px solid var(--bd); border-radius:6px; font:inherit; }
+  button { margin-top:10px; padding:8px 14px; border:0; border-radius:6px; background:var(--pri); color:#fff; font:inherit; cursor:pointer; }
+  button.secondary { background:#6b7280; }
+  pre { background:#0f172a; color:#e2e8f0; padding:10px; border-radius:6px; overflow:auto; max-height:220px; font-size:12px; margin:10px 0 0; white-space:pre-wrap; word-break:break-all; }
+  .status { font-size:12px; margin-top:6px; }
+  .status.ok { color:var(--ok); } .status.err { color:var(--err); }
+  .hint { font-size:12px; color:#9ca3af; margin-top:4px; }
+  .cmt-list { display:grid; gap:10px; margin-top:10px; }
+  .cmt-item { padding:10px; border:1px solid var(--bd); border-radius:8px; }
+  .cmt-item .head { display:flex; gap:8px; align-items:center; font-size:12px; color:#6b7280; }
+  .cmt-item .head .id { font-family:ui-monospace,monospace; }
+  .cmt-item .content { margin:6px 0; white-space:pre-wrap; word-break:break-word; }
+  .cmt-item .content.empty { color:#9ca3af; font-style:italic; }
+  .cmt-item .meta { display:flex; gap:10px; font-size:12px; color:#6b7280; flex-wrap:wrap; }
+  .cmt-item .badge { display:inline-block; padding:0 6px; border-radius:4px; font-size:11px; background:#fee2e2; color:#b91c1c; }
+  .lb-mask { position:fixed; inset:0; background:rgba(0,0,0,.82); display:none; align-items:center; justify-content:center; z-index:9999; }
+  .lb-mask.open { display:flex; }
+  .lb-body { position:relative; max-width:92vw; max-height:92vh; }
+  .lb-body img { max-width:92vw; max-height:88vh; object-fit:contain; background:#111; border-radius:4px; }
+  .lb-close { position:absolute; top:-14px; right:-14px; width:32px; height:32px; border-radius:50%; background:#fff; color:#111; border:0; cursor:pointer; font-size:16px; line-height:1; }
+</style>
+</head>
+<body>
+<header>
+  <img id="hdr-avatar" src="../default-avatar.png" alt="avatar" />
+  <strong>Comments 测试台</strong>
+  <span class="hint" id="token-hint">未登录（发布/隐藏/评价需 access token）</span>
+</header>
+<main>
+
+  <section class="card">
+    <h3>0. 设置 access token</h3>
+    <textarea id="tk" rows="2"></textarea>
+    <button id="tk-save">保存</button>
+    <div class="status" id="tk-status"></div>
+  </section>
+
+  <section class="card">
+    <h3>1. GET /api/comments/:cid</h3>
+    <label>cid</label><input id="one-cid" placeholder="uuidv7" />
+    <button id="one-btn">获取单条评论</button>
+    <div class="status" id="one-status"></div>
+    <div class="cmt-list" id="one-list"></div>
+    <pre id="one-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>2. GET /api/comments?by=aid|pcid&id=&cursor=&limit=</h3>
+    <label>by</label>
+    <select id="list-by">
+      <option value="aid">aid（顶层评论）</option>
+      <option value="pcid">pcid（子评论）</option>
+    </select>
+    <label>id</label><input id="list-id" placeholder="uuidv7" />
+    <label>limit</label><input id="list-limit" type="number" value="20" min="1" max="50" />
+    <button id="list-btn">查询</button>
+    <button id="list-more" class="secondary" style="display:none">加载更多</button>
+    <div class="status" id="list-status"></div>
+    <div class="cmt-list" id="list-list"></div>
+    <pre id="list-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>3. GET /api/comments/assmts/me（需登录）</h3>
+    <label>limit</label><input id="me-limit" type="number" value="20" min="1" max="50" />
+    <button id="me-btn">获取本人评论评价</button>
+    <button id="me-more" class="secondary" style="display:none">加载更多</button>
+    <div class="status" id="me-status"></div>
+    <div class="cmt-list" id="me-list"></div>
+    <pre id="me-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>4. GET /api/comments/:cid/assmts（需登录）</h3>
+    <label>cid</label><input id="ca-cid" placeholder="uuidv7" />
+    <label>limit</label><input id="ca-limit" type="number" value="20" min="1" max="50" />
+    <button id="ca-btn">获取评论评价列表</button>
+    <button id="ca-more" class="secondary" style="display:none">加载更多</button>
+    <div class="status" id="ca-status"></div>
+    <div class="cmt-list" id="ca-list"></div>
+    <pre id="ca-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>5. POST /api/comments（需登录）</h3>
+    <label>aid（文章 id）</label><input id="post-aid" placeholder="uuidv7" />
+    <label>pcid（父评论 id，可空）</label><input id="post-pcid" placeholder="留空为顶层评论" />
+    <label>content</label><textarea id="post-content" rows="3"></textarea>
+    <button id="post-btn">发布评论</button>
+    <div class="status" id="post-status"></div>
+    <pre id="post-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>6. PATCH /api/comments/:cid/vis（需登录）</h3>
+    <label>cid</label><input id="vis-cid" placeholder="uuidv7" />
+    <label>vis</label>
+    <select id="vis-val">
+      <option value="false">false（隐藏）</option>
+      <option value="true">true（恢复可见）</option>
+    </select>
+    <button id="vis-btn">更新可见性</button>
+    <div class="status" id="vis-status"></div>
+    <pre id="vis-out">—</pre>
+  </section>
+
+  <section class="card">
+    <h3>7. PUT /api/comments/:cid/assmts（需登录）</h3>
+    <label>cid</label><input id="ass-cid" placeholder="uuidv7" />
+    <label>likeStatus</label>
+    <select id="ass-like">
+      <option value="1">1（赞）</option>
+      <option value="0">0（取消）</option>
+      <option value="-1">-1（踩）</option>
+    </select>
+    <button id="ass-btn">更新评价</button>
+    <div class="status" id="ass-status"></div>
+    <pre id="ass-out">—</pre>
+  </section>
+
+</main>
+
+<div class="lb-mask" id="lb">
+  <div class="lb-body">
+    <button class="lb-close" id="lb-close" title="关闭">✕</button>
+    <img id="lb-img" alt="preview" />
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { accessToken: "" };
+  const cursors = { list: null, me: null, ca: null };
+
+  function show(outEl, obj, ok) {
+    outEl.textContent = typeof obj === "string" ? obj : JSON.stringify(obj, null, 2);
+    const st = outEl.previousElementSibling;
+    if (st && st.classList.contains("status")) {
+      st.textContent = ok ? "✓ 成功" : "✗ 失败";
+      st.className = "status " + (ok ? "ok" : "err");
+    }
+  }
+
+  async function call(method, url, body, token) {
+    const headers = {};
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (token) headers["Authorization"] = "Bearer " + token;
+    const res = await fetch(url, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    const text = await res.text();
+    let data; try { data = JSON.parse(text); } catch { data = text; }
+    return { status: res.status, ok: res.ok, data };
+  }
+
+  function renderComment(container, c) {
+    const div = document.createElement("div");
+    div.className = "cmt-item";
+
+    const head = document.createElement("div");
+    head.className = "head";
+    head.innerHTML = `<span class="id">${c.id}</span>`;
+    if (c.hiddenBy) {
+      const b = document.createElement("span");
+      b.className = "badge";
+      b.textContent = `hiddenBy ${c.hiddenBy}`;
+      head.appendChild(b);
+    }
+    div.appendChild(head);
+
+    const content = document.createElement("div");
+    content.className = "content" + (c.content === "" ? " empty" : "");
+    content.textContent = c.content === "" ? "（内容已隐藏）" : c.content;
+    div.appendChild(content);
+
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.innerHTML = `
+      <span>article: ${c.articleId}</span>
+      <span>author: ${c.authorId}</span>
+      <span>parent: ${c.parentId ?? "null"}</span>
+      <span>childCount: ${c.childCount}</span>
+      <span>👍${c.likeCount} 👎${c.dislikeCount}</span>
+      <span>${new Date(c.createdAt * 1000).toLocaleString()}</span>
+    `;
+    div.appendChild(meta);
+    container.appendChild(div);
+  }
+
+  $("tk-save").addEventListener("click", () => {
+    state.accessToken = $("tk").value.trim();
+    localStorage.setItem("test-access-token", state.accessToken);
+    $("token-hint").textContent = state.accessToken ? "已设置 access token" : "未登录";
+  });
+
+  // 1. GET /:cid
+  $("one-btn").addEventListener("click", async () => {
+    const cid = $("one-cid").value.trim();
+    if (!cid) { show($("one-out"), "请填写 cid", false); return; }
+    const r = await call("GET", `/api/comments/${encodeURIComponent(cid)}`, undefined, state.accessToken);
+    show($("one-out"), r.data, r.ok);
+    $("one-list").innerHTML = "";
+    if (r.ok && r.data) renderComment($("one-list"), r.data);
+  });
+
+  // 2. GET /?by=&id=&cursor=&limit=
+  async function loadList(reset) {
+    const by = $("list-by").value;
+    const id = $("list-id").value.trim();
+    if (!id) { show($("list-out"), "请填写 id", false); return; }
+    const limit = Number($("list-limit").value) || 20;
+    const params = new URLSearchParams({ by, id, limit: String(limit) });
+    if (!reset && cursors.list) params.set("cursor", cursors.list);
+    const r = await call("GET", `/api/comments?${params.toString()}`, undefined, state.accessToken);
+    show($("list-out"), r.data, r.ok);
+    if (!r.ok) { $("list-more").style.display = "none"; return; }
+    cursors.list = r.data.nextCursor;
+    $("list-more").style.display = cursors.list ? "inline-block" : "none";
+    if (reset) $("list-list").innerHTML = "";
+    for (const c of r.data.items) renderComment($("list-list"), c);
+  }
+  $("list-btn").addEventListener("click", () => loadList(true));
+  $("list-more").addEventListener("click", () => loadList(false));
+
+  // 3. GET /assmts/me
+  async function loadMe(reset) {
+    const limit = Number($("me-limit").value) || 20;
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (!reset && cursors.me) params.set("cursor", String(cursors.me));
+    const r = await call("GET", `/api/comments/assmts/me?${params.toString()}`, undefined, state.accessToken);
+    show($("me-out"), r.data, r.ok);
+    if (!r.ok) { $("me-more").style.display = "none"; return; }
+    cursors.me = r.data.nextCursor;
+    $("me-more").style.display = cursors.me ? "inline-block" : "none";
+    if (reset) $("me-list").innerHTML = "";
+    for (const a of r.data.items) {
+      const div = document.createElement("div");
+      div.className = "cmt-item";
+      div.innerHTML = `
+        <div class="head"><span class="id">assmt ${a.id}</span></div>
+        <div class="content">commentId: ${a.commentId}</div>
+        <div class="meta">
+          <span>likeStatus: ${a.likeStatus}</span>
+          <span>hiddenBy: ${a.hiddenBy ?? "null"}</span>
+          <span>${new Date(a.updatedAt * 1000).toLocaleString()}</span>
+        </div>`;
+      $("me-list").appendChild(div);
+    }
+  }
+  $("me-btn").addEventListener("click", () => loadMe(true));
+  $("me-more").addEventListener("click", () => loadMe(false));
+
+  // 4. GET /:cid/assmts
+  async function loadCa(reset) {
+    const cid = $("ca-cid").value.trim();
+    if (!cid) { show($("ca-out"), "请填写 cid", false); return; }
+    const limit = Number($("ca-limit").value) || 20;
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (!reset && cursors.ca) params.set("cursor", String(cursors.ca));
+    const r = await call("GET", `/api/comments/${encodeURIComponent(cid)}/assmts?${params.toString()}`, undefined, state.accessToken);
+    show($("ca-out"), r.data, r.ok);
+    if (!r.ok) { $("ca-more").style.display = "none"; return; }
+    cursors.ca = r.data.nextCursor;
+    $("ca-more").style.display = cursors.ca ? "inline-block" : "none";
+    if (reset) $("ca-list").innerHTML = "";
+    for (const a of r.data.items) {
+      const div = document.createElement("div");
+      div.className = "cmt-item";
+      div.innerHTML = `
+        <div class="head"><span class="id">assmt ${a.id}</span></div>
+        <div class="content">userId: ${a.userId}</div>
+        <div class="meta">
+          <span>likeStatus: ${a.likeStatus}</span>
+          <span>${new Date(a.updatedAt * 1000).toLocaleString()}</span>
+        </div>`;
+      $("ca-list").appendChild(div);
+    }
+  }
+  $("ca-btn").addEventListener("click", () => loadCa(true));
+  $("ca-more").addEventListener("click", () => loadCa(false));
+
+  // 5. POST /
+  $("post-btn").addEventListener("click", async () => {
+    const aid = $("post-aid").value.trim();
+    const pcid = $("post-pcid").value.trim();
+    const content = $("post-content").value;
+    if (!aid) { show($("post-out"), "请填写 aid", false); return; }
+    if (!content) { show($("post-out"), "请填写 content", false); return; }
+    const body = { aid, pcid: pcid || null, content };
+    const r = await call("POST", "/api/comments", body, state.accessToken);
+    show($("post-out"), r.data, r.ok);
+    if (r.ok && typeof r.data === "string") $("one-cid").value = r.data;
+  });
+
+  // 6. PATCH /:cid/vis
+  $("vis-btn").addEventListener("click", async () => {
+    const cid = $("vis-cid").value.trim();
+    if (!cid) { show($("vis-out"), "请填写 cid", false); return; }
+    const vis = $("vis-val").value === "true";
+    const r = await call("PATCH", `/api/comments/${encodeURIComponent(cid)}/vis`, { vis }, state.accessToken);
+    show($("vis-out"), r.data, r.ok);
+  });
+
+  // 7. PUT /:cid/assmts
+  $("ass-btn").addEventListener("click", async () => {
+    const cid = $("ass-cid").value.trim();
+    if (!cid) { show($("ass-out"), "请填写 cid", false); return; }
+    const likeStatus = Number($("ass-like").value);
+    const r = await call("PUT", `/api/comments/${encodeURIComponent(cid)}/assmts`, { likeStatus }, state.accessToken);
+    show($("ass-out"), r.data, r.ok);
+  });
+
+  // lightbox（评论内容暂无图片，保留占位以便后续扩展）
+  const saved = localStorage.getItem("test-access-token");
+  if (saved) { state.accessToken = saved; $("tk").value = saved; $("token-hint").textContent = "已设置 access token"; }
+})();
+</script>
+</body>
+</html>

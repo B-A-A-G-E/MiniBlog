@@ -1,5 +1,7 @@
 {
   "devDependencies": {
+    "@fastify/swagger": "^9.10.0",
+    "@fastify/swagger-ui": "^6.1.5",
     "@types/bcrypt": "^6.0.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.5",

@@ -146,19 +146,22 @@ CREATE INDEX idx_files_prvw ON files(prvw_id) WHERE prvw_id IS NOT NULL;
 CREATE TABLE comments (
     id TEXT PRIMARY KEY NOT NULL,
     article_id TEXT NOT NULL,
-    user_id TEXT NOT NULL,
+    author_id TEXT NOT NULL,
     parent_id TEXT,
     
     content TEXT NOT NULL,
 
     like_count INTEGER NOT NULL DEFAULT 0,
     dislike_count INTEGER NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'normal' CHECK (status IN ('normal', 'hidden')),
+    child_count INTEGER NOT NULL DEFAULT 0,
+    
+    hidden_by TEXT,
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
     
     FOREIGN KEY (article_id) REFERENCES articles(id) ON DELETE CASCADE,
-    FOREIGN KEY (user_id) REFERENCES users(id),
-    FOREIGN KEY (parent_id) REFERENCES comments(id) ON DELETE CASCADE
+    FOREIGN KEY (author_id) REFERENCES users(id),
+    FOREIGN KEY (parent_id) REFERENCES comments(id),
+    FOREIGN KEY (hidden_by) REFERENCES users(id)
 );
 
 CREATE INDEX idx_comments_article_time ON comments(article_id, created_at DESC);

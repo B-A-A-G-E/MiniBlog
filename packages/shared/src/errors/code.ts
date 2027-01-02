@@ -6,7 +6,8 @@ export const generalCode = {
     UNAUTHORIZED: "UNAUTHORIZED",
     NOT_FOUND: "NOT_FOUND",
     CONFLICT: "CONFLICT",
-    FORBIDDEN: "FORBIDDEN"
+    FORBIDDEN: "FORBIDDEN",
+    REQUIRE_AUTHOR: "REQUIRE_AUTHOR"
 } as const;
 
 // auth
@@ -54,21 +55,19 @@ export const articleCode = {
     ARTICLE_VER_NOT_EXISTS: "ARTICLE_VER_NOT_EXISTS",
     ARTICLE_SLUG_REGD: "ARTICLE_SLUG_REGD",
     ARTICLE_IMAGE_INVALID: "ARTICLE_IMAGE_INVALID",
-    REQUIRE_AUTHOR: "REQUIRE_AUTHOR",
-    ARTICLE_ARCHIVED: "ARTICLE_ARCHIVED",
+    ARTICLE_ARCHIVED: "ARTICLE_ARCHIVED"
 } as const;
 
-export const errorCode = {
-    ...generalCode,
-    ...authCode,
-    ...usersCode,
-    ...filesCode,
-    ...articleCode
-}
+export const commentCode = {
+    COMMENT_NOT_EXISTS: "COMMENT_NOT_EXISTS",
+    COMMENT_IMAGE_INVALID: "COMMENT_IMAGE_INVALID",
+    COMMENT_HIDDEN_BY_OTHER: "COMMENT_HIDDEN_BY_OTHER"
+} as const;
 
 export type ErrorCode =
     | typeof generalCode[keyof typeof generalCode]
     | typeof authCode[keyof typeof authCode]
     | typeof usersCode[keyof typeof usersCode]
     | typeof filesCode[keyof typeof filesCode]
-    | typeof articleCode[keyof typeof articleCode];
+    | typeof articleCode[keyof typeof articleCode]
+    | typeof commentCode[keyof typeof commentCode];

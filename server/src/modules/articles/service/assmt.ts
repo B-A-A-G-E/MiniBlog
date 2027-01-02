@@ -1,4 +1,4 @@
-import { eq, lte, and, desc } from "drizzle-orm";
+import { eq, lte, and, desc, sql } from "drizzle-orm";
 
 import type { Conn } from "@/db/index.js";
 import { articles, userArticleAssmts } from "@/db/schema.js";
@@ -59,7 +59,7 @@ export function getAssmtsByUid(conn: Conn, query: NumCursorQuery, uid: UserId): 
         .innerJoin(articles, eq(userArticleAssmts.articleId, articles.id))
         .where(and(
             eq(userArticleAssmts.userId, uid),
-            query.cursor ? lte(userArticleAssmts.updatedAt, query.cursor) : undefined
+            query.cursor ? lte(userArticleAssmts.id, query.cursor) : undefined
         )) // 评价后文章可见性可能更改，此处不过滤，返回文章状态
         .orderBy(desc(userArticleAssmts.id))
         .limit(query.limit + 1)
@@ -96,7 +96,7 @@ export function getArticleAssmts(conn: Conn, aid: ArticleId, query: NumCursorQue
             .from(userArticleAssmts)
             .where(and(
                 eq(userArticleAssmts.articleId, aid),
-                query.cursor ? lte(userArticleAssmts.updatedAt, query.cursor) : undefined
+                query.cursor ? lte(userArticleAssmts.id, query.cursor) : undefined
             ))
             .orderBy(desc(userArticleAssmts.id))
             .limit(query.limit + 1)
@@ -150,9 +150,9 @@ export function updateArticleAssmt(conn: Conn, slug: ArticleSlug, body: ArticleA
 
             tx.update(articles)
                 .set({
-                    likeCount: delta.likeCount,
-                    dislikeCount: delta.dislikeCount,
-                    starCount: delta.starCount
+                    likeCount: sql`${articles.likeCount} + ${delta.likeCount}`,
+                    dislikeCount: sql`${articles.dislikeCount} + ${delta.dislikeCount}`,
+                    starCount: sql`${articles.starCount} + ${delta.starCount}`
                 })
                 .where(eq(articles.id, art.id))
             .run();

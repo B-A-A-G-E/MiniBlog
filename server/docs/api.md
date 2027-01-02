@@ -80,4 +80,19 @@ POST /single # 上传单个文件，前期不支持多文件上传，使用此�
 DELETE /:fid # 删除文件
 ```
 
+### comments
+
+prefix: `/comments`
+
+``` bash
+GET /:cid # 获取评论
+GET /?by=&id=&cursor=&limit= # 依据 id 获取评论（by: aid, pcid）
+GET /assmts/me?cursor=&limit= # 获取本人对评论的评价
+GET /:cid/assmts?cursor=&limit= # 获取评论评价
+
+POST / # 在 文章/父评论下发布评论
+PATCH /:cid/vis # 更新评论可见性
+PUT /:cid/assmts # 更新评论评价
+```
+
 注：`cursor` 在依时间降序排列的结果列表（如版本、评论）中从 latest=0 的 id 开始递减

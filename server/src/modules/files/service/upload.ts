@@ -56,9 +56,9 @@ function verifyFileMeta(purpose: FilePurpose, meta: Metadata, size: number): Fil
     }
     
     if (
-        size > limit.maxSize ||
-        (limit.maxWidth && meta.width > limit.maxWidth) ||
-        (limit.maxHeight && meta.height > limit.maxHeight)
+        size > limit.maxSize
+        || (limit.maxWidth && meta.width > limit.maxWidth)
+        || (limit.maxHeight && meta.height > limit.maxHeight)
     ) throw new AppError(filesCode.FILE_EXCESSIVE, "文件超限");
 
     return realMime.data;
@@ -72,8 +72,8 @@ async function tryGenPrvw(purpose: FilePurpose, sourceMeta: Metadata, sourcePath
 
     if (!sourceMeta.width || !sourceMeta.height) return null;
     if ( // 当前字段不参加判断 || 参加判断时 (文件对应字段值 ?? 0) < 当前字段
-        (opt.thresholdWidth === 0 || (sourceMeta.width ?? 0) < opt.thresholdWidth) &&
-        (opt.thresholdHeight === 0 || (sourceMeta.height ?? 0) < opt.thresholdHeight)
+        (opt.thresholdWidth === 0 || (sourceMeta.width ?? 0) < opt.thresholdWidth)
+        && (opt.thresholdHeight === 0 || (sourceMeta.height ?? 0) < opt.thresholdHeight)
     ) return null;
 
     const prvwInfo = createFileInfo(`prvw.${opt.format}`); // 直接传入后缀时 path.extname(后缀) 返回 ""，所以必须加文件名

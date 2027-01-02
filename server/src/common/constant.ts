@@ -68,3 +68,7 @@ if (MAX_FILE_SIZE > DEFAULT_MAX_FILE_SIZE) throw new Error("MAX_FILE_SIZE out of
 export const ARTICLE_FILE_EXTENSION = "md";
 export const TRASHED_ARTICLE_LIVING_TIME = requireEnvInt("TRASHED_ARTICLE_LIVING_TIME");
 //export const DRAFT_LIVING_TIME = requireEnvInt("DRAFT_LIVING_TIME");
+
+// fake
+
+export const USER_GUNMU = "00000000-0000-0000-8000-000000000000";

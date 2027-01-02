@@ -10,11 +10,24 @@ import {
     createCommentBodySchema,
     userCommentAssmtsRespSchema
 } from "@Blog/shared/comments/schema.js";
-import { numCursorQuerySchema } from "@Blog/shared/schema.js";
+import { commentIdSchema, numCursorQuerySchema } from "@Blog/shared/schema.js";
 import z from "zod";
 
+import {
+    getAssmtsByUid,
+    getCommentAssmts,
+    getCommentById,
+    getCommentsByAid,
+    getCommentsByPcid,
+    createComment,
+    changeCommentVisible,
+    updateCommentAssmt
+} from "./service/index.js";
+
 const commentsRoutes: FastifyPluginAsyncZod = async (app) => {
+    // 那有人就要问了，这个接口到底有什么用
     app.get("/:cid", {
+        preHandler: app.optionalAuth,
         config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
         schema: {
             params: commentIdParamSchema,
@@ -23,9 +36,11 @@ const commentsRoutes: FastifyPluginAsyncZod = async (app) => {
             }
         }
     }, async (req) => {
+        return getCommentById(app.db, req.params.cid, req.user?.id);
     });
 
     app.get("/", {
+        preHandler: app.optionalAuth,
         config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
         schema: {
             querystring: commentQuerySchema,
@@ -34,6 +49,9 @@ const commentsRoutes: FastifyPluginAsyncZod = async (app) => {
             }
         }
     }, async (req) => {
+        return req.query.by === "aid"
+            ? getCommentsByAid(app.db, req.query, req.user?.id)
+            : getCommentsByPcid(app.db, req.query, req.user?.id);
     });
 
     app.get("/assmts/me", {
@@ -46,6 +64,7 @@ const commentsRoutes: FastifyPluginAsyncZod = async (app) => {
             }
         }
     }, async (req) => {
+        return getAssmtsByUid(app.db, req.query, req.user!.id);
     });
 
     app.get("/:cid/assmts", {
@@ -59,15 +78,20 @@ const commentsRoutes: FastifyPluginAsyncZod = async (app) => {
             }
         }
     }, async (req) => {
+        return getCommentAssmts(app.db, req.params.cid, req.query, req.user!.id);
     });
 
     app.post("/", {
         preHandler: app.authenticate,
         config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
         schema: {
-            body: createCommentBodySchema
+            body: createCommentBodySchema,
+            response: {
+                200: commentIdSchema
+            }
         }
     }, async (req) => {
+        return createComment(app.db, req.body, req.user!.id);
     });
 
     app.patch("/:cid/vis", {
@@ -78,16 +102,7 @@ const commentsRoutes: FastifyPluginAsyncZod = async (app) => {
             body: z.object({ vis: z.boolean() })
         }
     }, async (req) => {
-        return { ok: true };
-    });
-
-    app.delete("/:cid", {
-        preHandler: app.authenticate,
-        config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
-        schema: {
-            params: commentIdParamSchema
-        }
-    }, async (req) => {
+        changeCommentVisible(app.db, req.params.cid, req.body.vis, req.user!.id);
         return { ok: true };
     });
 
@@ -99,6 +114,7 @@ const commentsRoutes: FastifyPluginAsyncZod = async (app) => {
             body: commentAssmtBodySchema
         }
     }, async (req) => {
+        updateCommentAssmt(app.db, req.params.cid, req.body, req.user!.id);
         return { ok: true };
     });
 };

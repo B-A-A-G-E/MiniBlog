@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { fileIdSchema, articleIdSchema } from "../schema.js";
+import { fileIdSchema, articleIdSchema, userIdSchema } from "../schema.js";
 import { commentIdSchema } from "../schema.js";
 import { FILE_PURPOSES, FILE_MIMES } from "./constant.js";
 import { MIN_ARRAY_LEN, MAX_ARRAY_LEN } from "../constant.js";
@@ -19,7 +19,7 @@ export const fileIdParamSchema = z.object({
 
 export const fileQuerySchema = z.discriminatedUnion("by", [
     z.object({ by: z.literal("aid"), id: articleIdSchema }),
-    z.object({ by: z.literal("uid"), id: commentIdSchema }),
+    z.object({ by: z.literal("uid"), id: userIdSchema }),
     z.object({ by: z.literal("prvwIds"), ids: z.preprocess(
         input => Array.isArray(input) ? input : [input],
         z.array(fileIdSchema).min(MIN_ARRAY_LEN).max(MAX_ARRAY_LEN))

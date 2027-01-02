@@ -12,7 +12,7 @@ import {
     MIN_SLUG_LEN, MIN_TAG_LEN, MIN_TITLE_LEN
 } from "@Blog/shared/articles/constant.js";
 import type { ArticleStatus, ArticleEvent, ArticleVerStatus } from "@Blog/shared/articles/schemas/index.js";
-import { COMMENT_STATUSES, MAX_CONTENT_LEN } from "@Blog/shared/comments/constant.js";
+import { MAX_CONTENT_LEN } from "@Blog/shared/comments/constant.js";
 import type { AssmtId, LikeStatus } from "@Blog/shared/schema.js";
 
 import type { UserId, ArticleId, FileId, CommentId } from "@Blog/shared/schema.js";
@@ -26,7 +26,7 @@ export const users = t.sqliteTable("users", {
     nickname: t.text().notNull(),
     signature: t.text(),
     role: t.text().$type<UserRole>().notNull().default("user"),
-    avatarId: t.text().$type<FileId | null>(),
+    avatarId: t.text().$type<FileId>(),
 
     createdAt: t.integer().notNull().default(sql`(unixepoch())`),
     deletedAt: t.integer()
@@ -45,7 +45,7 @@ export const articles = t.sqliteTable("articles", {
     slug: t.text(),
     desiredSlug: t.text(),
 
-    coverId: t.text().$type<FileId | null>(),
+    coverId: t.text().$type<FileId>(),
 
     status: t.text().$type<ArticleStatus>().notNull().default("normal"),
     currentVer: t.integer().notNull().default(0),
@@ -116,7 +116,7 @@ export const articleEvents = t.sqliteTable("article_events", {
     id: t.integer().primaryKey({ autoIncrement: true }),
     articleId: t.text().$type<ArticleId>().notNull(),
     articleVer: t.integer(),
-    operatorId: t.text().$type<UserId | null>(),
+    operatorId: t.text().$type<UserId>(),
     
     event: t.text().$type<ArticleEvent>().notNull(),
 
@@ -164,8 +164,8 @@ export const files = t.sqliteTable("files", {
     uploaderId: t.text().$type<UserId>().notNull(),
     
     purpose: t.text().$type<FilePurpose>().notNull(),
-    articleId: t.text().$type<ArticleId | null>(),
-    commentId: t.text().$type<CommentId | null>(),
+    articleId: t.text().$type<ArticleId>(),
+    commentId: t.text().$type<CommentId>(),
 
     filename: t.text().notNull(),
     path: t.text().notNull(),
@@ -174,7 +174,7 @@ export const files = t.sqliteTable("files", {
     width: t.integer().notNull(),
     height: t.integer().notNull(),
 
-    prvwId: t.text().$type<FileId | null>(),
+    prvwId: t.text().$type<FileId>(),
     isPrvw: t.integer({ mode: "boolean" }).notNull().default(false),
 
     createdAt: t.integer().notNull().default(sql`(unixepoch())`),
@@ -208,37 +208,42 @@ export const files = t.sqliteTable("files", {
 export const comments = t.sqliteTable("comments", {
     id: t.text().$type<CommentId>().primaryKey().notNull(),
     articleId: t.text().$type<ArticleId>().notNull(),
-    userId: t.text().$type<UserId>().notNull(),
+    authorId: t.text().$type<UserId>().notNull(),
     parentId: t.text().$type<CommentId>(),
 
     content: t.text().notNull(),
     
     likeCount: t.integer().notNull().default(0),
     dislikeCount: t.integer().notNull().default(0),
-    status: t.text().notNull().default("normal"),
+    childCount: t.integer().notNull().default(0),
+    
+    hiddenBy: t.text().$type<UserId>(),
     createdAt: t.integer().notNull().default(sql`(unixepoch())`)
 }, (table) => [
     t.check("check_comments_content", sql`LENGTH(${table.content}) BETWEEN 1 AND ${sql.raw(String(MAX_CONTENT_LEN))}`),
-    t.check("check_comments_status", sql`${table.status} IN (${sql.join(COMMENT_STATUSES.map(s => sql.raw(`'${s}'`)), sql`, `)})`),
     t.foreignKey({
         columns: [table.articleId],
         foreignColumns: [articles.id]
     }).onDelete("cascade"),
     t.foreignKey({
-        columns: [table.userId],
+        columns: [table.authorId],
         foreignColumns: [users.id]
     }),
     t.foreignKey({
         columns: [table.parentId],
         foreignColumns: [table.id]
-    }).onDelete("cascade"),
+    }),
+    t.foreignKey({
+        columns: [table.hiddenBy],
+        foreignColumns: [users.id]
+    }),
     t.index("idx_comments_article_time").on(table.articleId, sql`${table.createdAt} DESC`)
 ]);
 
 export const userCommentAssmts = t.sqliteTable("user_comment_assmts", {
     id: t.integer().$type<AssmtId>().primaryKey({ autoIncrement: true }),
     userId: t.text().$type<UserId>().notNull(),
-    commentId: t.text().$type<CommentId | null>().notNull(),
+    commentId: t.text().$type<CommentId>().notNull(),
     likeStatus: t.integer().$type<LikeStatus>().notNull().default(0),
     updatedAt: t.integer().notNull().default(sql`(unixepoch())`)
 }, (table) => [

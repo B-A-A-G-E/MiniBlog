@@ -54,3 +54,10 @@ export class ForbiddenError extends AppError {
 		this.name = "ForbiddenError";
 	}
 }
+
+export class RequireAuthorError extends ForbiddenError {
+    constructor(message = "仅作者可访问") {
+        super(generalCode.REQUIRE_AUTHOR, message);
+        this.name = "RequireAuthorError";
+    }
+}

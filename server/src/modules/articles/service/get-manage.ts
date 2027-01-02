@@ -20,7 +20,8 @@ import type { Conn } from "@/db/index.js";
 import { articleEvents, articles, articleTags, articleVers } from "@/db/schema.js";
 import { articleVisible, getArticleContentPath } from "../repo.js";
 
-import { ArticleNotExistsError, ArticleVerNotExistsError, RequireAuthorError } from "../error.js";
+import { RequireAuthorError } from "@/common/error.js";
+import { ArticleNotExistsError, ArticleVerNotExistsError } from "../error.js";
 import { verifyExistsAndAuthor } from "./verify.js";
 
 function getMetaById(conn: Conn, id: ArticleId, uid: UserId): ArticleMeta | "NOT_EXISTS" | "FORBIDDEN" {

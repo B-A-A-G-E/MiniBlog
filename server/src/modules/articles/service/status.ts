@@ -17,7 +17,8 @@ export function changeArticleVisible(conn: Conn, aid: ArticleId, vis: boolean, u
     conn.transaction(tx => {
         const art = verifyExistsAndAuthor(tx, aid, uid, { status: articles.status });
 
-        if (art.status === "archived") throw new ConflictError(articleCode.ARTICLE_ARCHIVED, "归档文章不可操作可见性");
+        if (art.status === "archived")
+            throw new ConflictError(articleCode.ARTICLE_ARCHIVED, "归档文章不可操作可见性");
 
         tx.update(articles)
             .set({ status: vis ? "normal" : "hidden" })
