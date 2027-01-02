@@ -82,6 +82,18 @@ textarea { resize: vertical; }
 .assmt-button.active { background: var(--blue); color: #fff; border-color: var(--blue); }
 .article-cover-preview { margin: 14px 0; }
 .article-cover-preview img { display: block; width: 100%; max-height: 320px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #f7fbfe; }
+.comment-tree { display: grid; gap: 10px; margin-top: 12px; }
+.comment-item { position: relative; padding: 11px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fbfdff; }
+.comment-item[data-depth="1"] { margin-left: 18px; }
+.comment-item[data-depth="2"] { margin-left: 36px; }
+.comment-item[data-depth="3"], .comment-item[data-depth="4"], .comment-item[data-depth="5"] { margin-left: 54px; }
+.comment-author { color: #204867; font-size: 13px; font-weight: 750; }
+.comment-content { margin: 5px 0 7px; color: #345269; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-meta { color: var(--muted); font-size: 12px; }
+.comment-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+.comment-actions .button { padding: 5px 8px; font-size: 12px; }
+.comment-assmt.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.comment-reply-box { display: grid; gap: 7px; margin-top: 9px; padding: 9px; border-radius: 7px; background: #f2f7fb; }
 .event-timeline { position: relative; display: grid; gap: 10px; margin: 14px 0; padding-left: 22px; }
 .event-timeline::before { content: ""; position: absolute; top: 6px; bottom: 6px; left: 7px; width: 2px; background: #bfd7ea; }
 .event-item { position: relative; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fbfdff; }

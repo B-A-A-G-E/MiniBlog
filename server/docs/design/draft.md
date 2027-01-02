@@ -1,6 +1,4 @@
-# 规划草稿
-
-## nginx
+# dev-1 设计文档 [ ]
 
 - [ ] 静态资源托管（Vue 的 dist/）
 - [ ] /api 反向代理到 Fastify
@@ -8,7 +6,3 @@
 - [ ] client_max_body_size 要 ≥ MAX_FILE_SIZE（你的默认 10MB）
 - [ ] HTTPS 证书
 - [ ] gzip 和静态资源缓存
-
-## articles
-
-- [ ] 加入推荐

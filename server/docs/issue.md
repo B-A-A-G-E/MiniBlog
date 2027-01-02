@@ -1,2 +1,3 @@
-setArticleTrashed 在恢复文章时只会改为 normal
-文章放入回收站时会被返回，但物理删除后无法获取，可能需要收藏表 ON DELETE SET NULL
+- setArticleTrashed 在恢复文章时只会改为 normal
+- 文章放入回收站时会被返回，但物理删除后无法获取，可能需要收藏表 ON DELETE SET NULL
+- 隐藏的评论可被评论及文章作者查看

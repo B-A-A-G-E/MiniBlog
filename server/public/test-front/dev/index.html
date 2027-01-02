@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
   <title>MiniBlog · 博客</title>
-  <link rel="stylesheet" href="app.css?v=20261231">
+  <link rel="stylesheet" href="app.css?v=20270102">
 </head>
 <body>
   <header class="topbar">
@@ -24,6 +24,7 @@
       <button class="nav-link active" data-page="discover">文章发现</button>
       <button class="nav-link" data-page="manage">创作管理</button>
       <button class="nav-link" data-page="users">用户</button>
+      <button class="nav-link" data-page="comments">评论与评价</button>
       <button class="nav-link" data-page="files">文件</button>
       <button class="nav-link" data-page="account">账户</button>
       <button class="nav-link" data-page="logs">请求日志 <span id="log-count" class="count">0</span></button>
@@ -82,14 +83,22 @@
           <pre id="article-read-output" class="output">尚无请求</pre>
         </section>
         <section class="panel">
-          <h2>按用户查看文章评价</h2>
+          <h2>本人文章评价</h2>
           <div class="form-grid">
-            <label>用户 ID<input id="assmt-user-id" placeholder="UUIDv7"></label>
-            <label>时间游标（可选）<input id="assmt-user-cursor" type="number" min="0"></label>
-            <label>每页数量<input id="assmt-user-limit" type="number" min="1" max="100" value="20"></label>
+            <label>时间游标（可选）<input id="article-self-assmt-cursor" type="number" min="0"></label>
+            <label>每页数量<input id="article-self-assmt-limit" type="number" min="1" max="100" value="20"></label>
           </div>
-          <div class="actions"><button class="button" data-action="user-assmts">查看评价</button></div>
-          <pre id="user-assmts-output" class="output">尚无请求</pre>
+          <div class="actions"><button class="button" data-action="self-article-assmts">查看本人文章评价</button></div>
+          <pre id="self-article-assmts-output" class="output">尚无请求</pre>
+        </section>
+        <section class="panel article-comments">
+          <h2>文章评论</h2>
+          <p class="muted">评论会跟随当前打开的文章；发布根评论时会使用文章 ID。</p>
+          <label>评论内容（最多 1000 字）<textarea id="article-comment-content" rows="4" maxlength="1000"></textarea></label>
+          <div class="actions"><button class="button" data-action="create-article-comment">发表评论</button><button class="button button-outline" data-action="load-article-comments">刷新评论</button></div>
+          <div id="article-comment-tree" class="comment-tree"></div>
+          <div class="actions"><button id="article-comment-more" class="button button-outline" data-action="article-comment-more" hidden>加载更多评论</button></div>
+          <pre id="article-comment-output" class="output">尚无请求</pre>
         </section>
       </section>
 
@@ -128,6 +137,7 @@
               <button class="button button-outline" data-action="submit-article">提交发布</button>
               <button class="button button-outline" data-action="toggle-visibility">切换可见性</button>
               <button class="button button-danger" data-action="trash-article">移入回收站</button>
+              <button class="button button-danger" data-action="delete-article-force">直接删除</button>
               <button class="button button-outline" data-action="restore-article">恢复文章</button>
             </div>
             <pre id="manage-detail-output" class="output">选择一篇文章或输入 ID。</pre>
@@ -215,12 +225,57 @@
         </div>
       </section>
 
+      <section id="page-comments" class="page">
+        <div class="page-heading"><div><p class="eyebrow">COMMUNITY</p><h1>评论与评价</h1><p class="muted">查看本人评论、文章评论以及评论评价。</p></div></div>
+        <div class="columns">
+          <section class="panel">
+            <h2>本人评论评价</h2>
+            <div class="form-grid">
+              <label>时间游标（可选）<input id="comment-self-assmt-cursor" type="number" min="0"></label>
+              <label>每页数量<input id="comment-self-assmt-limit" type="number" min="1" max="100" value="20"></label>
+            </div>
+            <div class="actions"><button class="button" data-action="self-comment-assmts">查看本人评论评价</button></div>
+            <pre id="self-comment-assmts-output" class="output">尚无请求</pre>
+          </section>
+          <section class="panel">
+            <h2>评论评价列表</h2>
+            <label>评论 ID<input id="comment-assmt-cid" placeholder="UUIDv7"></label>
+            <div class="form-grid">
+              <label>时间游标（可选）<input id="comment-assmt-cursor" type="number" min="0"></label>
+              <label>每页数量<input id="comment-assmt-limit" type="number" min="1" max="100" value="20"></label>
+            </div>
+            <div class="actions"><button class="button" data-action="comment-assmts">查看评论评价</button></div>
+            <pre id="comment-assmts-output" class="output">尚无请求</pre>
+          </section>
+        </div>
+        <section class="panel">
+          <h2>按文章查看评论树</h2>
+          <p class="muted">输入文章 ID 后读取根评论；展开有子评论的节点可继续加载回复。</p>
+          <div class="form-grid">
+            <label>文章 ID<input id="comments-aid" placeholder="UUIDv7"></label>
+            <label>游标（可选）<input id="comments-cursor" placeholder="UUIDv7"></label>
+            <label>每页数量<input id="comments-limit" type="number" min="1" max="100" value="20"></label>
+          </div>
+          <div class="actions"><button class="button" data-action="load-comments-by-article">读取文章评论</button></div>
+          <div id="separate-comment-tree" class="comment-tree"></div>
+          <div class="actions"><button id="separate-comment-more" class="button button-outline" data-action="separate-comment-more" hidden>加载更多评论</button></div>
+          <pre id="separate-comment-output" class="output">尚无请求</pre>
+        </section>
+        <section class="panel">
+          <h2>本人评论</h2>
+          <p class="muted">当前接口未提供用户对评论直接按本人筛选的列表；请从本人评论评价中获得评论 ID，并使用评论详情查看。</p>
+          <label>评论 ID<input id="own-comment-id" placeholder="UUIDv7"></label>
+          <div class="actions"><button class="button" data-action="get-own-comment">查看评论详情</button></div>
+          <pre id="own-comment-output" class="output">尚无请求</pre>
+        </section>
+      </section>
+
       <section id="page-files" class="page">
         <div class="page-heading"><div><p class="eyebrow">MEDIA</p><h1>文件</h1><p class="muted">查询、预览、上传、下载和删除图片文件。</p></div></div>
         <div class="columns">
           <section class="panel">
             <h2>按资源查询</h2>
-            <label>关联类型<select id="file-query-by"><option value="articleId">文章</option><option value="commentId">评论</option><option value="prvwIds">预览图 ID</option></select></label>
+            <label>关联类型<select id="file-query-by"><option value="aid">文章</option><option value="uid">用户</option><option value="prvwIds">预览图 ID</option></select></label>
             <label>资源 ID / 预览图 ID（多个用逗号分隔）<input id="file-query-id" placeholder="UUIDv7"></label>
             <div class="actions"><button class="button" data-action="query-files">查询</button></div>
             <div id="file-query-results" class="result-list"></div>
@@ -310,6 +365,6 @@
       </section>
     </main>
   </div>
-  <script src="app.js?v=20261231" defer></script>
+  <script src="app.js?v=20270102" defer></script>
 </body>
 </html>

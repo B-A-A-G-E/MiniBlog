@@ -10,35 +10,22 @@ import {
     createCommentBodySchema,
     userCommentAssmtsRespSchema
 } from "@Blog/shared/comments/schema.js";
-import { commentIdSchema, numCursorQuerySchema } from "@Blog/shared/schema.js";
+import { commentIdSchema, cursorQuerySchema, numCursorQuerySchema } from "@Blog/shared/schema.js";
 import z from "zod";
 
 import {
     getAssmtsByUid,
     getCommentAssmts,
-    getCommentById,
     getCommentsByAid,
     getCommentsByPcid,
+    getCommentsByUid,
+    
     createComment,
     changeCommentVisible,
     updateCommentAssmt
 } from "./service/index.js";
 
 const commentsRoutes: FastifyPluginAsyncZod = async (app) => {
-    // 那有人就要问了，这个接口到底有什么用
-    app.get("/:cid", {
-        preHandler: app.optionalAuth,
-        config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
-        schema: {
-            params: commentIdParamSchema,
-            response: {
-                200: commentRespSchema
-            }
-        }
-    }, async (req) => {
-        return getCommentById(app.db, req.params.cid, req.user?.id);
-    });
-
     app.get("/", {
         preHandler: app.optionalAuth,
         config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
@@ -52,6 +39,19 @@ const commentsRoutes: FastifyPluginAsyncZod = async (app) => {
         return req.query.by === "aid"
             ? getCommentsByAid(app.db, req.query, req.user?.id)
             : getCommentsByPcid(app.db, req.query, req.user?.id);
+    });
+
+    app.get("/me", {
+        preHandler: app.authenticate,
+        config: { rateLimit: { max: 60, timeWindow: "1 minute" } },
+        schema: {
+            querystring: cursorQuerySchema,
+            response: {
+                200: commentLimitRespSchema
+            }
+        }
+    }, async (req) => {
+        return getCommentsByUid(app.db, req.query, req.user!.id);
     });
 
     app.get("/assmts/me", {

@@ -25,7 +25,7 @@ export type ArticleVerStatus = z.infer<typeof articleVerStatusSchema>;
 export const articleEventSchema = z.enum(ARTICLE_EVENTS);
 export type ArticleEvent = z.infer<typeof articleEventSchema>;
 
-export const articleContentSchema = z.string().max(MAX_CONTENT_LEN);
+export const articleContentSchema = z.string().min(1).max(MAX_CONTENT_LEN);
 export type ArticleContent = z.infer<typeof articleContentSchema>;
 
 export const articleTagSchema = z.string().min(MIN_TAG_LEN).max(MAX_TAG_LEN);

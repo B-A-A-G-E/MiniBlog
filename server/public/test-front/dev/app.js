@@ -10,6 +10,11 @@
     articleSearch: { text: "", match: "title", tags: [], cursor: "" },
     articleAssmt: { likeStatus: 0, starred: false },
     eventCursor: null,
+    articleCommentCursor: null,
+    separateCommentCursor: null,
+    expandedComments: new Set(),
+    currentArticleId: null,
+    separateArticleId: null,
     originalArticle: null,
     currentManageArticle: null,
     objectUrls: new Set()
@@ -724,6 +729,7 @@
         renderMarkdown("文章读取失败。", $("article-read-content"));
         return;
       }
+      state.currentArticleId = meta.data.id || null;
       $("read-slug").value = slug;
       $("read-version").value = String(meta.data.ver);
       showAssetPreview("article-read-cover", meta.data.coverId, "文章封面");
@@ -1023,20 +1029,257 @@
     }
   }
 
-  async function getUserAssmts() {
-    const uid = $("assmt-user-id").value.trim();
-    if (!uid) {
-      setOutput("user-assmts-output", "请输入用户 ID。", false);
+  async function getSelfArticleAssmts() {
+    try {
+      const result = await api("GET", `/api/articles/assmts/me${queryString({
+        cursor: $("article-self-assmt-cursor").value,
+        limit: $("article-self-assmt-limit").value || 20
+      })}`, undefined, { auth: true, purpose: "读取本人文章评价" });
+      setOutput("self-article-assmts-output", responseView(result), result.ok);
+    } catch (error) { setOutput("self-article-assmts-output", error.message, false); }
+  }
+
+  function formatCommentTime(timestamp) {
+    const time = new Date(Number(timestamp) * 1000);
+    return Number.isFinite(time.getTime())
+      ? time.toLocaleString("zh-CN", { hour12: false })
+      : String(timestamp);
+  }
+
+  async function updateCommentAssmt(cid, likeStatus) {
+    try {
+      const result = await api("PUT", `/api/comments/${encodeURIComponent(cid)}/assmts`, { likeStatus }, {
+        auth: true,
+        purpose: `更新评论评价：${cid}`
+      });
+      setOutput("article-comment-output", responseView(result), result.ok);
+      if (result.ok) {
+        if (state.currentArticleId) await loadArticleComments(true);
+        const separateAid = $("comments-aid").value.trim();
+        if (separateAid) await loadSeparateArticleComments(true);
+      }
+    } catch (error) { setOutput("article-comment-output", error.message, false); }
+  }
+
+  function createCommentItem(comment, depth, reloadChildren) {
+    const item = document.createElement("article");
+    item.className = "comment-item";
+    item.dataset.cid = comment.id;
+    item.dataset.depth = String(Math.min(depth, 5));
+
+    const author = document.createElement("div");
+    author.className = "comment-author";
+    author.textContent = `用户 ${comment.authorId}`;
+
+    const content = document.createElement("div");
+    content.className = "comment-content";
+    content.textContent = comment.hiddenBy ? "评论已隐藏" : (comment.content || "");
+
+    const meta = document.createElement("div");
+    meta.className = "comment-meta";
+    meta.textContent = `${formatCommentTime(comment.createdAt)}　赞 ${comment.likeCount}　踩 ${comment.dislikeCount}　回复 ${comment.childCount}`;
+
+    const actions = document.createElement("div");
+    actions.className = "comment-actions";
+    const like = document.createElement("button");
+    like.type = "button";
+    like.className = "button button-outline comment-assmt";
+    like.textContent = "👍";
+    like.dataset.action = "comment-like";
+    like.dataset.cid = comment.id;
+    like.title = "赞成";
+    const dislike = document.createElement("button");
+    dislike.type = "button";
+    dislike.className = "button button-outline comment-assmt";
+    dislike.textContent = "👎";
+    dislike.dataset.action = "comment-dislike";
+    dislike.dataset.cid = comment.id;
+    dislike.title = "不赞成";
+    const reply = document.createElement("button");
+    reply.type = "button";
+    reply.className = "button button-outline";
+    reply.textContent = "回复";
+    reply.dataset.action = "comment-reply";
+    reply.dataset.cid = comment.id;
+    const hide = document.createElement("button");
+    hide.type = "button";
+    hide.className = "button button-outline";
+    hide.textContent = comment.hiddenBy ? "显示评论" : "隐藏评论";
+    hide.dataset.action = comment.hiddenBy ? "show-comment" : "hide-comment";
+    hide.dataset.cid = comment.id;
+    actions.append(like, dislike, reply, hide);
+
+    if (comment.childCount > 0) {
+      const toggle = document.createElement("button");
+      toggle.type = "button";
+      toggle.className = "button button-outline";
+      toggle.dataset.action = "toggle-comment-children";
+      toggle.dataset.cid = comment.id;
+      toggle.dataset.childCount = String(comment.childCount);
+      const expanded = state.expandedComments.has(comment.id);
+      toggle.textContent = expanded ? "收起" : `共${comment.childCount}条评论 展开`;
+      actions.append(toggle);
+    }
+
+    item.append(author, content, meta, actions);
+
+    if (state.expandedComments.has(comment.id)) {
+      const children = document.createElement("div");
+      children.className = "comment-children";
+      children.dataset.parentId = comment.id;
+      item.appendChild(children);
+      reloadChildren(comment.id, children);
+    }
+    return item;
+  }
+
+  async function loadCommentChildren(parentId, container, cursor, append) {
+    const aid = state.currentArticleId;
+    if (!aid && $("comments-aid").value.trim()) {
+      // Separate comment tree supplies the article but children only need pcid.
+    }
+    try {
+      const result = await api("GET", `/api/comments${queryString({
+        by: "pcid",
+        id: parentId,
+        cursor,
+        limit: 20
+      })}`, undefined, { auth: !!state.accessToken, purpose: `读取子评论：${parentId}` });
+      if (!result.ok) throw new Error(`HTTP ${result.status}`);
+      if (!append) container.replaceChildren();
+      const items = result.data.items || [];
+      for (const comment of items) {
+        container.appendChild(createCommentItem(comment, 1, (cid, childContainer) => {
+          loadCommentChildren(cid, childContainer);
+        }));
+      }
+      container.dataset.nextCursor = result.data.nextCursor || "";
+    } catch (error) {
+      container.textContent = `子评论加载失败：${error.message}`;
+    }
+  }
+
+  async function loadArticleComments(reset) {
+    if (!state.currentArticleId) {
+      setOutput("article-comment-output", "请先打开一篇文章。", false);
+      return;
+    }
+    if (reset) state.articleCommentCursor = null;
+    try {
+      const result = await api("GET", `/api/comments${queryString({
+        by: "aid",
+        id: state.currentArticleId,
+        cursor: reset ? "" : state.articleCommentCursor,
+        limit: 20
+      })}`, undefined, { auth: !!state.accessToken, purpose: `读取文章评论：${state.currentArticleId}` });
+      setOutput("article-comment-output", responseView(result), result.ok);
+      if (!result.ok) return;
+      const tree = $("article-comment-tree");
+      if (reset) tree.replaceChildren();
+      for (const comment of result.data.items || []) {
+        tree.appendChild(createCommentItem(comment, 0, (cid, childContainer) => loadCommentChildren(cid, childContainer)));
+      }
+      state.articleCommentCursor = result.data.nextCursor;
+      $("article-comment-more").hidden = state.articleCommentCursor == null;
+    } catch (error) { setOutput("article-comment-output", error.message, false); }
+  }
+
+  async function loadSeparateArticleComments(reset) {
+    const aid = $("comments-aid").value.trim();
+    if (!aid) {
+      setOutput("separate-comment-output", "请输入文章 ID。", false);
+      return;
+    }
+    state.separateArticleId = aid;
+    if (reset) state.separateCommentCursor = null;
+    try {
+      const result = await api("GET", `/api/comments${queryString({
+        by: "aid",
+        id: aid,
+        cursor: reset ? "" : state.separateCommentCursor,
+        limit: $("comments-limit").value || 20
+      })}`, undefined, { auth: !!state.accessToken, purpose: `读取文章评论：${aid}` });
+      setOutput("separate-comment-output", responseView(result), result.ok);
+      if (!result.ok) return;
+      const tree = $("separate-comment-tree");
+      if (reset) tree.replaceChildren();
+      for (const comment of result.data.items || []) {
+        tree.appendChild(createCommentItem(comment, 0, (cid, childContainer) => loadCommentChildren(cid, childContainer)));
+      }
+      state.separateCommentCursor = result.data.nextCursor;
+      $("separate-comment-more").hidden = state.separateCommentCursor == null;
+    } catch (error) { setOutput("separate-comment-output", error.message, false); }
+  }
+
+  async function createArticleComment(parentId, explicitAid) {
+    const aid = explicitAid || (parentId ? (state.currentArticleId || state.separateArticleId) : state.currentArticleId);
+    if (!aid) {
+      setOutput("article-comment-output", "请先打开一篇文章。", false);
+      return;
+    }
+    const contentId = parentId ? `reply-${parentId}` : "article-comment-content";
+    const contentField = $(contentId);
+    const content = contentField ? contentField.value.trim() : "";
+    if (!content) {
+      setOutput("article-comment-output", "请输入评论内容。", false);
       return;
     }
     try {
-      const result = await api("GET", `/api/articles/assmts${queryString({
-        uid,
-        cursor: $("assmt-user-cursor").value,
-        limit: $("assmt-user-limit").value || 20
-      })}`, undefined, { purpose: `读取用户文章评价：${uid}` });
-      setOutput("user-assmts-output", responseView(result), result.ok);
-    } catch (error) { setOutput("user-assmts-output", error.message, false); }
+      const result = await api("POST", "/api/comments", {
+        aid,
+        pcid: parentId || null,
+        content
+      }, { auth: true, purpose: parentId ? `回复评论：${parentId}` : "发表评论到文章" });
+      setOutput("article-comment-output", responseView(result), result.ok);
+      if (result.ok) {
+        if (parentId) state.expandedComments.add(parentId);
+        if (explicitAid && explicitAid === state.separateArticleId) {
+          await loadSeparateArticleComments(true);
+        } else {
+          await loadArticleComments(true);
+        }
+      }
+    } catch (error) { setOutput("article-comment-output", error.message, false); }
+  }
+
+  async function getSelfCommentAssmts() {
+    try {
+      const result = await api("GET", `/api/comments/assmts/me${queryString({
+        cursor: $("comment-self-assmt-cursor").value,
+        limit: $("comment-self-assmt-limit").value || 20
+      })}`, undefined, { auth: true, purpose: "读取本人评论评价" });
+      setOutput("self-comment-assmts-output", responseView(result), result.ok);
+    } catch (error) { setOutput("self-comment-assmts-output", error.message, false); }
+  }
+
+  async function getCommentAssmts() {
+    const cid = $("comment-assmt-cid").value.trim();
+    if (!cid) {
+      setOutput("comment-assmts-output", "请输入评论 ID。", false);
+      return;
+    }
+    try {
+      const result = await api("GET", `/api/comments/${encodeURIComponent(cid)}/assmts${queryString({
+        cursor: $("comment-assmt-cursor").value,
+        limit: $("comment-assmt-limit").value || 20
+      })}`, undefined, { auth: true, purpose: `读取评论评价：${cid}` });
+      setOutput("comment-assmts-output", responseView(result), result.ok);
+    } catch (error) { setOutput("comment-assmts-output", error.message, false); }
+  }
+
+  async function getOwnComment() {
+    const cid = $("own-comment-id").value.trim();
+    if (!cid) {
+      setOutput("own-comment-output", "请输入评论 ID。", false);
+      return;
+    }
+    try {
+      const result = await api("GET", `/api/comments/${encodeURIComponent(cid)}`, undefined, {
+        auth: !!state.accessToken,
+        purpose: `读取评论详情：${cid}`
+      });
+      setOutput("own-comment-output", responseView(result), result.ok);
+    } catch (error) { setOutput("own-comment-output", error.message, false); }
   }
 
   async function articleMutation(action, purpose, body) {
@@ -1046,6 +1289,7 @@
       return;
     }
     if (action === "trash" && !window.confirm("确定将这篇文章移入回收站吗？")) return;
+    if (action === "delete-force" && !window.confirm("确定直接删除这篇文章吗？此操作不可恢复。")) return;
     try {
       let method = "POST";
       let url = `/api/articles/manage/${encodeURIComponent(aid)}`;
@@ -1057,6 +1301,10 @@
         body = { vis: state.currentManageArticle?.status === "hidden" };
       }
       if (action === "trash") method = "DELETE";
+      if (action === "delete-force") {
+        method = "DELETE";
+        url += "?force=true";
+      }
       const result = await api(method, url, body, { auth: true, purpose });
       setOutput("manage-detail-output", responseView(result), result.ok);
       if (result.ok && action === "visibility" && state.currentManageArticle) {
@@ -1451,10 +1699,86 @@
     if (action === "event-more") return manageEvents(true);
     if (action === "manage-assmts") return manageAssmts();
     if (action === "put-article-assmt") return putArticleAssmt(button.dataset.assmt);
-    if (action === "user-assmts") return getUserAssmts();
+    if (action === "self-article-assmts") return getSelfArticleAssmts();
+    if (action === "self-comment-assmts") return getSelfCommentAssmts();
+    if (action === "comment-assmts") return getCommentAssmts();
+    if (action === "get-own-comment") return getOwnComment();
+    if (action === "create-article-comment") return createArticleComment();
+    if (action === "load-article-comments") return loadArticleComments(true);
+    if (action === "article-comment-more") return loadArticleComments(false);
+    if (action === "load-comments-by-article") return loadSeparateArticleComments(true);
+    if (action === "separate-comment-more") return loadSeparateArticleComments(false);
+    if (action === "toggle-comment-children") {
+      const cid = button.dataset.cid;
+      if (state.expandedComments.has(cid)) {
+        state.expandedComments.delete(cid);
+        button.textContent = `共${button.dataset.childCount}条评论 展开`;
+        const item = button.closest(".comment-item");
+        item.querySelector(".comment-children")?.remove();
+      } else {
+        state.expandedComments.add(cid);
+        button.textContent = "收起";
+        const item = button.closest(".comment-item");
+        let children = item.querySelector(".comment-children");
+        if (!children) {
+          children = document.createElement("div");
+          children.className = "comment-children";
+          item.appendChild(children);
+        }
+        await loadCommentChildren(cid, children);
+      }
+      return;
+    }
+    if (action === "comment-like") return updateCommentAssmt(button.dataset.cid, 1);
+    if (action === "comment-dislike") return updateCommentAssmt(button.dataset.cid, -1);
+    if (action === "hide-comment" || action === "show-comment") {
+      const cid = button.dataset.cid;
+      const vis = action === "show-comment";
+      try {
+        const result = await api("PATCH", `/api/comments/${encodeURIComponent(cid)}/vis`, { vis }, {
+          auth: true,
+          purpose: `${vis ? "显示" : "隐藏"}评论：${cid}`
+        });
+        setOutput("article-comment-output", responseView(result), result.ok);
+        if (result.ok) {
+          if (state.currentArticleId) await loadArticleComments(true);
+          if (state.separateArticleId) await loadSeparateArticleComments(true);
+        }
+      } catch (error) { setOutput("article-comment-output", error.message, false); }
+      return;
+    }
+    if (action === "comment-reply") {
+      const cid = button.dataset.cid;
+      const item = button.closest(".comment-item");
+      if (item.querySelector(".comment-reply-box")) {
+        item.querySelector(".comment-reply-box").remove();
+        return;
+      }
+      const box = document.createElement("div");
+      box.className = "comment-reply-box";
+      const textarea = document.createElement("textarea");
+      textarea.id = `reply-${cid}`;
+      textarea.rows = 3;
+      textarea.maxLength = 1000;
+      textarea.placeholder = "回复评论";
+      const send = document.createElement("button");
+      send.type = "button";
+      send.className = "button";
+      send.textContent = "发布回复";
+      send.dataset.action = "send-comment-reply";
+      send.dataset.cid = cid;
+      box.append(textarea, send);
+      item.appendChild(box);
+      return;
+    }
+    if (action === "send-comment-reply") {
+      const explicitAid = button.closest("#separate-comment-tree") ? state.separateArticleId : state.currentArticleId;
+      return createArticleComment(button.dataset.cid, explicitAid);
+    }
     if (action === "submit-article") return articleMutation("submit", "提交文章发布");
     if (action === "toggle-visibility") return articleMutation("visibility", "更新文章可见性");
     if (action === "trash-article") return articleMutation("trash", "将文章移入回收站");
+    if (action === "delete-article-force") return articleMutation("delete-force", "直接删除文章");
     if (action === "restore-article") return articleMutation("restore", "恢复文章");
     if (action === "create-draft" || action === "update-draft") {
       const aid = $("edit-aid").value.trim();
@@ -1498,7 +1822,7 @@
           limit: $("user-search-limit").value || 20
         })}`, undefined, { purpose: "搜索用户" });
         setOutput("user-search-output", responseView(result), result.ok);
-        if (result.ok) appendUserCards("user-search-results", result.data.results);
+        if (result.ok) appendUserCards("user-search-results", result.data.items);
       } catch (error) { setOutput("user-search-output", error.message, false); }
       return;
     }

@@ -1,4 +1,4 @@
-# dev-3 设计文档
+# dev-3 设计文档 [x]
 
 ## 规划
 
@@ -12,7 +12,7 @@
 
 ### files
 
-- [ ] 补全 `files/` 下预览及下载接口权限的校验
+- [x] 补全 `files/` 下预览及下载接口权限的校验
 
 ## api
 
@@ -32,8 +32,8 @@ prefix: `/comments`
 #### add
 
 ``` bash
-[x] GET /:cid # 获取评论
 [x] GET /?by=&id=&cursor=&limit= # 依据 id 获取评论（by: aid, pcid）
+[x] GET /me?cursor=&limit= # 获取本人评论
 [x] GET /assmts/me?cursor=&limit= # 获取本人对评论的评价
 [x] GET /:cid/assmts?cursor=&limit= # 获取评论评价
 

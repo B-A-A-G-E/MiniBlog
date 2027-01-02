@@ -71,4 +71,4 @@ export const TRASHED_ARTICLE_LIVING_TIME = requireEnvInt("TRASHED_ARTICLE_LIVING
 
 // fake
 
-export const USER_GUNMU = "00000000-0000-0000-8000-000000000000";
+export const USER_GUNMU = "00000000-0000-0000-8000-000000000000"; // 用于解决 uid 为空但又需要传 uid 的问题

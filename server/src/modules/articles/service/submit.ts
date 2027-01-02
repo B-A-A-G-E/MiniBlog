@@ -24,8 +24,7 @@ const FILE_URL_RE = /\/api\/files\/([0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][
 function verifyArticleContentImages(
     conn: Conn,
     content: string,
-    aid: ArticleId,
-    uid: UserId,
+    aid: ArticleId
 ): FileId[] {
     // 白名单：拒绝外部 URL 的图片引用
     // 匹配 <img src="..." /> 和 ![alt](...) 中的 src/url
@@ -98,8 +97,7 @@ export async function submitVer(conn: Conn, aid: ArticleId, uid: UserId) {
                 path.join(STORAGE_ARTICLES, aid, fp),
                 { encoding: "utf-8" }
             ),
-            aid,
-            uid
+            aid
         );
         
         conn.transaction(tx => {

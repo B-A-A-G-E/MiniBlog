@@ -85,8 +85,8 @@ DELETE /:fid # 删除文件
 prefix: `/comments`
 
 ``` bash
-GET /:cid # 获取评论
 GET /?by=&id=&cursor=&limit= # 依据 id 获取评论（by: aid, pcid）
+GET /me?cursor=&limit= # 获取本人评论
 GET /assmts/me?cursor=&limit= # 获取本人对评论的评价
 GET /:cid/assmts?cursor=&limit= # 获取评论评价
 

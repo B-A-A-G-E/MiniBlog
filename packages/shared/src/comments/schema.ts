@@ -12,7 +12,7 @@ import {
 
 import { MAX_CONTENT_LEN } from "./constant.js";
 
-export const commentContentSchema = z.string().max(MAX_CONTENT_LEN);
+export const commentContentSchema = z.string().min(1).max(MAX_CONTENT_LEN);
 export type CommentContent = z.infer<typeof commentContentSchema>;
 
 // 获取评论

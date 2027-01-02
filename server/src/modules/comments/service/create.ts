@@ -11,7 +11,7 @@ import type { CommentId, UserId } from "@Blog/shared/schema.js";
 
 import { CommentNotExistsError } from "../error.js";
 import { RequireAuthorError } from "@/common/error.js";
-import { ArticleNotExistsError } from "@/modules/articles/error.js";
+import { ArticleNotExistsError } from "#/articles/error.js";
 
 export function createComment(conn: Conn, body: CreateCommentBody, uid: UserId): CommentId {
     const id = randomUUIDv7();

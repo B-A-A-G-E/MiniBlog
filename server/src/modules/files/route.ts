@@ -5,8 +5,7 @@ import type { SendOptions } from "@fastify/static";
 import type { MultipartFile, MultipartValue } from "@fastify/multipart";
 import type { FastifyPluginAsyncZod } from "fastify-type-provider-zod";
 
-import { AppError, ForbiddenError } from "@/common/error.js";
-import { NODE_ENV, STORAGE_UPLOADS_DIR } from "@/common/constant.js";
+import { NODE_ENV, STORAGE_UPLOADS_DIR, USER_GUNMU } from "@/common/constant.js";
 
 import {
     fileQuerySchema, fileRespSchema,
@@ -20,9 +19,9 @@ import {
     uploadSingleFile
 } from "./service/index.js";
 
-import { getArticleById } from "#/articles/repo.js";
-
-import { filesCode, generalCode } from "@Blog/shared/errors/code.js";
+import { filesCode } from "@Blog/shared/errors/code.js";
+import { AppError } from "@/common/error.js";
+import { verifyFileAccessible } from "./service/verify.js";
 
 // multipart 与 fastify-type-provider-zod 的类型增强不兼容，需自行声明
 
@@ -51,8 +50,8 @@ const filesRoutes: FastifyPluginAsyncZod = async (app) => {
         }
     }, async (req) => {
         return (
-            req.query.by === "articleId" ? getFilesByAid(app.db, req.query.id) :
-            req.query.by === "commentId" ? getFilesByCid(app.db, req.query.id) :
+            req.query.by === "aid" ? getFilesByAid(app.db, req.query.id) :
+            req.query.by === "cid" ? getFilesByCid(app.db, req.query.id) :
             getFilesByPrvwIds(app.db, req.query.ids)
         );
     });
@@ -66,13 +65,7 @@ const filesRoutes: FastifyPluginAsyncZod = async (app) => {
     }, async (req, reply) => {
         const file = getFileById(app.db, req.params.fid);
 
-        if (file.uploaderId !== req.user?.id) {
-            if (file.articleId) {
-                const article = getArticleById(app.db, file.articleId);
-                if (!article || (article.status !== "normal" && article.status !== "archived"))
-                    throw new ForbiddenError(generalCode.FORBIDDEN, "无权访问该文件");
-            }
-        }
+        verifyFileAccessible(app.db, file, req.user?.id ?? USER_GUNMU);
 
         reply.header("Content-Disposition", `inline; filename*=UTF-8''${encodeURIComponent(file.filename)}`);
         reply.header("Content-Type", file.mime);
@@ -94,16 +87,8 @@ const filesRoutes: FastifyPluginAsyncZod = async (app) => {
     }, async (req, reply) => {
         const file = getFileById(app.db, req.params.fid);
 
-        // 鉴权
-        if (file.uploaderId !== req.user!.id) {
-            if (file.articleId) {
-                const article = getArticleById(app.db, file.articleId);
-                if (!article || (article.status !== "normal" && article.status !== "archived"))
-                    throw new ForbiddenError(generalCode.FORBIDDEN, "无权访问该文件");
-            }
-            // 评论文件之后处理
-        }
-        
+        verifyFileAccessible(app.db, file, req.user!.id);
+
         // 生产环境：返回 X-Accel-Redirect，交给 Nginx
         if (NODE_ENV === "production") {
             reply.header("X-Accel-Redirect", `/protected-files/${file.path}`);

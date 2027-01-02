@@ -34,7 +34,7 @@ CREATE TABLE articles (
     comment_count INTEGER NOT NULL DEFAULT 0,
     
     created_at INTEGER NOT NULL DEFAULT (unixepoch()),
-    updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
+    updated_at INTEGER NOT NULL DEFAULT (unixepoch()), -- the publication time of a version
     expires_at INTEGER, -- the expiring time of an article in the dustbin
 
     FOREIGN KEY (author_id) REFERENCES users(id),

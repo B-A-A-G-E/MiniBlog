@@ -56,7 +56,7 @@ export function safeVerifyExistsAndAuthor
     const art = safeVerifyExists(conn, aid, { ...fields, authorId: articles.authorId });
 
     if (!art) return { art: null, code: articleCode.ARTICLE_NOT_EXISTS };
-    else if (art.authorId !== uid) return { art: null, code: generalCode.REQUIRE_AUTHOR };
+    else if (art.authorId !== uid) return { art, code: generalCode.REQUIRE_AUTHOR };
     
     return { art, code: null };
 }

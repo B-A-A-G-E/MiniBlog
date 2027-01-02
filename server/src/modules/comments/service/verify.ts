@@ -19,7 +19,7 @@ export function safeVerifyExistsAndAuthor
     cid: CommentId,
     uid: UserId,
     fields: T,
-    desiredAuthor: "comment" | "article" | "either" = "comment"
+    desiredAuthor: "comment" | "article" | "either"
 ) {
     
     const cmt = conn
@@ -37,13 +37,13 @@ export function safeVerifyExistsAndAuthor
 
     switch (desiredAuthor) {
         case "comment":
-            if (cmt.authorId !== uid) return { cmt: null, code: "REQUIRE_COMMENT_AUTHOR" };
+            if (cmt.authorId !== uid) return { cmt, code: "REQUIRE_COMMENT_AUTHOR" };
             break;
         case "article": {
             const ok = conn.select({ one: sql`1` }).from(articles)
                 .where(and(eq(articles.id, cmt.articleId), eq(articles.authorId, uid)))
                 .get();
-            if (!ok) return { cmt: null, code: "REQUIRE_ARTICLE_AUTHOR" };
+            if (!ok) return { cmt, code: "REQUIRE_ARTICLE_AUTHOR" };
             break;
         }
         case "either": {
@@ -51,7 +51,7 @@ export function safeVerifyExistsAndAuthor
             const isArticleAuthor = !!conn.select({ one: sql`1` }).from(articles)
                 .where(and(eq(articles.id, cmt.articleId), eq(articles.authorId, uid)))
                 .get();
-            if (!isCommentAuthor && !isArticleAuthor) return { cmt: null, code: "REQUIRE_EITHER" };
+            if (!isCommentAuthor && !isArticleAuthor) return { cmt, code: "REQUIRE_EITHER" };
             break;
         }
     }
